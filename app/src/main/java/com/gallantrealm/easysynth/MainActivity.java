@@ -52,6 +52,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnTouchListener;
 import android.view.WindowInsets;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -67,6 +69,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 //import com.newrelic.agent.android.NewRelic;
 
@@ -268,6 +273,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	int myMidiChannel;
 
 	PowerManager.WakeLock wakelock;
+	private OnBackInvokedCallback backInvokedCallback;
 
 	@SuppressLint("NewApi")
 	@Override
@@ -932,22 +938,8 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
 		wakelock = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "WaveSynth:WakeLock");
 
-		View decorView = getWindow().getDecorView();
-		decorView.setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener() {
-			@Override
-			public void onSystemUiVisibilityChange(int visibility) {
-				// hide system navigation
-				if ((visibility & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
-					final int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-							| View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-							| View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-							| View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-							| View.SYSTEM_UI_FLAG_FULLSCREEN
-							| View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-					decorView.setSystemUiVisibility( flags);
-				}
-			}
-		});
+		WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+		hideSystemBars();
 
 		// In Desktop mode, a maximize of the window will change the padding.  The
 		// following listener adjusts the padding to compensate
@@ -971,10 +963,21 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		});
 
 
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			backInvokedCallback = this::showQuitDialog;
+			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+					OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+					backInvokedCallback
+			);
+		}
 	}
 
 	@Override
 	protected void onDestroy() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
+			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
+			backInvokedCallback = null;
+		}
 		super.onDestroy();
 	}
 	
@@ -1913,30 +1916,25 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			// synth.start();
 		}
 
-		// hide system navigation
-		final int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-				| View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-				| View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-				| View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-				| View.SYSTEM_UI_FLAG_FULLSCREEN
-				| View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-		getWindow().getDecorView().setSystemUiVisibility(flags);
+		hideSystemBars();
 
 		soundLoadTime = System.currentTimeMillis();
+	}
+
+	private void hideSystemBars() {
+		WindowInsetsControllerCompat controller =
+				WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+		controller.setSystemBarsBehavior(
+				WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+		);
+		controller.hide(WindowInsetsCompat.Type.systemBars());
 	}
 
 	@Override
 	public void onWindowFocusChanged(boolean hasFocus) {
 		super.onWindowFocusChanged(hasFocus);
 		if (hasFocus) {
-			// hide system navigation
-			getWindow().getDecorView().setSystemUiVisibility(
-					View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-							| View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-							| View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-							| View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-							| View.SYSTEM_UI_FLAG_FULLSCREEN
-							| View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+			hideSystemBars();
 		}
 	}
 
@@ -2873,26 +2871,30 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	public void onSysex(byte[] data) {
 	}
 
+	private void showQuitDialog() {
+		final MessageDialog dialog = new MessageDialog(this, null, "Are you sure you want to quit?", new String[] { "Yes", "No" }, null);
+		dialog.show();
+		dialog.setOnDismissListener(new OnDismissListener() {
+			@Override
+			public void onDismiss(DialogInterface d) {
+				int rc = dialog.getButtonPressed();
+				if (rc == 0) {
+					finish();
+				}
+			}
+		});
+	}
+
 	/**
-	 * Override the back button to prompt for quit.
+	 * Override the back button to prompt for quit on API levels where KeyEvent.KEYCODE_BACK is dispatched.
 	 */
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
 		if (keyCode == KeyEvent.KEYCODE_BACK && !event.isAltPressed()) {
-			final MessageDialog dialog = new MessageDialog(this, null, "Are you sure you want to quit?", new String[] { "Yes", "No" }, null);
-			dialog.show();
-			dialog.setOnDismissListener(new OnDismissListener() {
-				@Override
-				public void onDismiss(DialogInterface d) {
-					int rc = dialog.getButtonPressed();
-					if (rc == 0) {
-						finish();
-					}
-				}
-			});
+			showQuitDialog();
 			return true; // overriding the standard action handling
 		}
-		return false;
+		return super.onKeyDown(keyCode, event);
 	}
 
 }
