@@ -2197,9 +2197,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 					instrument.keyRelease(2);
 					instrument.keyRelease(3);
 					instrument.keyRelease(4);
-					getKeyForNote(prevNote).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
+					dispatchKeyTouchEvent(getKeyForNote(prevNote), MotionEvent.ACTION_UP);
 					instrument.keyPress(1, note, velocity, true, false);
-					getKeyForNote(note).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, 0, 0, 0));
+					dispatchKeyTouchEvent(getKeyForNote(note), MotionEvent.ACTION_DOWN);
 				} else {
 					instrument.expression(FastMath.max(0, initialY - y) / keyboard.getHeight());
 				}
@@ -2215,9 +2215,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				if (!holdButton.isChecked()) {
 					if (prevVoice != voice) {
 						keyRelease(prevVoice, prevNote);
-						getKeyForNote(prevNote).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
+						dispatchKeyTouchEvent(getKeyForNote(prevNote), MotionEvent.ACTION_UP);
 						instrument.keyPress(voice, note, velocity, true, false);
-						getKeyForNote(note).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, 0, 0, 0));
+						dispatchKeyTouchEvent(getKeyForNote(note), MotionEvent.ACTION_DOWN);
 					}
 				}
 			}
@@ -2228,6 +2228,16 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		} else {
 			lastNote.put(finger, note);
 			lastVoice.put(finger, voice);
+		}
+	}
+
+	private void dispatchKeyTouchEvent(View keyView, int action) {
+		long now = SystemClock.uptimeMillis();
+		MotionEvent event = MotionEvent.obtain(now, now, action, 0, 0, 0);
+		try {
+			keyView.dispatchTouchEvent(event);
+		} finally {
+			event.recycle();
 		}
 	}
 
