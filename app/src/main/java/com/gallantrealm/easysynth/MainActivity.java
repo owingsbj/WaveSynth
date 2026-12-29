@@ -1713,10 +1713,8 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			System.out.println("Sound is null!");
 			return;
 		}
-		applyingASound = true;
 		instrument.applySound(sound);
 		updateControls();
-		applyingASound = false;
 	}
 
 	private void updateControls() {
@@ -1729,6 +1727,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 					buyButton.setVisibility(View.GONE);
 //				}
 				applyingASound = true;
+				try {
 				// set the controls
 				if (instrument.mode == 0) {
 					monoRadio.setChecked(true);
@@ -1853,8 +1852,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				// sequenceRate.setProgress((int) synth.sequenceRate);
 				sequenceRateTextView.setText(String.valueOf((int) instrument.sequenceRate));
 				sequenceLoopCheckBox.setChecked(instrument.sequenceLoop);
-
-				applyingASound = false;
+				} finally {
+					applyingASound = false;
+				}
 			}
 		});
 	}
