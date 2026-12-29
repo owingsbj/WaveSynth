@@ -995,6 +995,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	@Override
 	protected void onDestroy() {
+		stopAutoRepeat();
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
 			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
 			backInvokedCallback = null;
@@ -1872,6 +1873,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	@Override
 	protected void onStop() {
 		System.out.println(">MainActivity.stop");
+		stopAutoRepeat();
 		super.onStop();
 		if (updateThread != null) {
 			stopRecording();
@@ -1915,6 +1917,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	@Override
 	protected void onPause() {
+		stopAutoRepeat();
 		long soundPlayTime = System.currentTimeMillis() - soundLoadTime;
 		System.out.println("recordMetric: " + clientModel.getInstrumentName() + ": " + (soundPlayTime / 60000.0));
 		super.onPause();
@@ -1972,6 +1975,25 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			} else {
 				doKey(event.getPointerId(index), x, y, RELEASE, pointerCount);
 			}
+		} else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+			if (v == sequenceRateUpButton || v == sequenceRateDownButton) {
+				stopAutoRepeat();
+			} else {
+				for (int i = 0; i < lastNote.size(); i++) {
+					int pointerId = lastNote.keyAt(i);
+					int note = lastNote.valueAt(i);
+					int voice = lastVoice.get(pointerId, 1);
+					keyRelease(voice, note);
+				}
+				lastNote.clear();
+				lastVoice.clear();
+				if (!holdButton.isChecked()) {
+					instrument.keyRelease(1);
+					instrument.keyRelease(2);
+					instrument.keyRelease(3);
+					instrument.keyRelease(4);
+				}
+			}
 		} else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
 			if (v == sequenceRateUpButton) {
 			} else if (v == sequenceRateDownButton) {
@@ -1990,7 +2012,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	class AutoRepeatThread extends Thread {
 		View v;
-		boolean stoppit;
+		volatile boolean stoppit;
 		int sleepTime = 200;
 
 		public AutoRepeatThread(View v) {
@@ -2011,20 +2033,17 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 							instrument.sequenceRate = Math.max(0, instrument.sequenceRate - 1);
 						}
 						instrument.updateParams();
-						MainActivity.this.runOnUiThread(new Runnable() {
-							@Override
-							public void run() {
-								updateControls();
-							}
-						});
+						updateControls();
 					}
 				}
 			} catch (InterruptedException e) {
+				// Stopped while sleeping
 			}
 		}
 
 		public void safeStop() {
 			stoppit = true;
+			interrupt();
 		}
 	}
 
