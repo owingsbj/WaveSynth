@@ -748,7 +748,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			soundSpinner.setSelection(soundPosition);
 		}
 
-		if (clientModel.getPlayCount() <= 1) {
+		if (clientModel.getPlayCount() == 0) {
 			// Choose a good default keyboard size
 			DisplayMetrics metrics = new DisplayMetrics();
 			getWindowManager().getDefaultDisplay().getMetrics(metrics);
@@ -764,6 +764,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				clientModel.setKeyboardSize(0);
 			}
 		}
+		clientModel.updatePlayCount(this);
 		setKeyboardSize(clientModel.getKeyboardSize());
 
 		setMidiChannel(clientModel.getMidiChannel());

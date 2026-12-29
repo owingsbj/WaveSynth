@@ -3,6 +3,7 @@
 	android:id="@+id/settingsFrame"
 	android:layout_width="300dp"
 	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:layout_height="wrap_content"
 	android:background="@drawable/dialog_background">
 	<LinearLayout
@@ -155,7 +156,9 @@
 				    android:layout_marginRight="10dp"
 				    android:layout_weight="1"
 				    android:orientation="horizontal"
-				    android:textSize="14sp" />
+				    android:textSize="14sp"
+				    app:rangeStart="-100"
+				    app:rangeEnd="100" />
 
 			</TableRow>
 		</TableLayout>
