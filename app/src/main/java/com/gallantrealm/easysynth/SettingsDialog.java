@@ -18,9 +18,7 @@ import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.View.OnTouchListener;
 import android.view.Window;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -139,25 +137,19 @@ public class SettingsDialog extends Dialog {
 			}
 		});
 
-		okButton.setOnTouchListener(new OnTouchListener() {
-
+		okButton.setOnClickListener(new View.OnClickListener() {
 			@Override
-			public boolean onTouch(View v, MotionEvent event) {
+			public void onClick(View v) {
 				buttonPressed = 0;
 				SettingsDialog.this.dismiss();
 				SettingsDialog.this.cancel();
-				return true;
 			}
-
 		});
-		chooseBackgroundButton.setOnTouchListener(new OnTouchListener() {
-
+		chooseBackgroundButton.setOnClickListener(new View.OnClickListener() {
 			@Override
-			public boolean onTouch(View v, MotionEvent event) {
+			public void onClick(View v) {
 				chooseBackground();
-				return true;
 			}
-
 		});
 
 		Translator.getTranslator().translate(this.getWindow().getDecorView());

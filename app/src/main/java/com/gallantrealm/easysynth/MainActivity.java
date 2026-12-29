@@ -1179,28 +1179,28 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	public void setTheme(String option, String customImagePath) {
 		if (option == null || option.equals(OnyxTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.onyx_background);
+			mainLayout.setBackgroundResource(R.drawable.onyx_background);
 		} else if (option.equals(WoodTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.wood_background);
+			mainLayout.setBackgroundResource(R.drawable.wood_background);
 		} else if (option.equals(AuraTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.aura_background);
+			mainLayout.setBackgroundResource(R.drawable.aura_background);
 		} else if (option.equals(IceTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.ice_background);
+			mainLayout.setBackgroundResource(R.drawable.ice_background);
 		} else if (option.equals(TeaTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.tea_background);
+			mainLayout.setBackgroundResource(R.drawable.tea_background);
 		} else if (option.equals(MetalTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.metal_background);
+			mainLayout.setBackgroundResource(R.drawable.metal_background);
 		} else if (option.equals(SpaceTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.space_background);
+			mainLayout.setBackgroundResource(R.drawable.space_background);
 		} else if (option.equals(SunsetTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.sunset_background);
+			mainLayout.setBackgroundResource(R.drawable.sunset_background);
 		} else if (option.equals(TropicalTheme.class.getName())) {
-			mainLayout.setBackgroundResource(R.raw.tropical_background);
+			mainLayout.setBackgroundResource(R.drawable.tropical_background);
 		} else if (option.equals(CustomTheme.class.getName())) {
 			if (customImagePath != null) {
 				setCustomBackground(customImagePath);
 			} else {
-				mainLayout.setBackgroundResource(R.raw.onyx_background);
+				mainLayout.setBackgroundResource(R.drawable.onyx_background);
 				selectingCustomTheme = true;
 				Intent intent = new Intent();
 				intent.setType("image/*");
