@@ -1740,63 +1740,15 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				}
 				keySpinner.setSelection(instrument.key);
 				holdButton.setChecked(instrument.hold);
-				harmonic1.setProgress((int) (Math.sqrt(instrument.harmonics[0] * 20000)));
-				harmonic2.setProgress((int) (Math.sqrt(instrument.harmonics[1] * 20000)));
-				harmonic3.setProgress((int) (Math.sqrt(instrument.harmonics[2] * 20000)));
-				harmonic4.setProgress((int) (Math.sqrt(instrument.harmonics[3] * 20000)));
-				harmonic5.setProgress((int) (Math.sqrt(instrument.harmonics[4] * 20000)));
-				harmonic6.setProgress((int) (Math.sqrt(instrument.harmonics[5] * 20000)));
-				harmonic7.setProgress((int) (Math.sqrt(instrument.harmonics[6] * 20000)));
-				harmonic8.setProgress((int) (Math.sqrt(instrument.harmonics[7] * 20000)));
-				harmonic9.setProgress((int) (Math.sqrt(instrument.harmonics[8] * 20000)));
-				harmonic10.setProgress((int) (Math.sqrt(instrument.harmonics[9] * 20000)));
-				harmonic11.setProgress((int) (Math.sqrt(instrument.harmonics[10] * 20000)));
-				harmonic12.setProgress((int) (Math.sqrt(instrument.harmonics[11] * 20000)));
-				if (instrument.harmonics.length > 12) {
-					harmonic13.setProgress((int) (Math.sqrt(instrument.harmonics[12] * 20000)));
-					harmonic14.setProgress((int) (Math.sqrt(instrument.harmonics[13] * 20000)));
-					harmonic15.setProgress((int) (Math.sqrt(instrument.harmonics[14] * 20000)));
-					harmonic16.setProgress((int) (Math.sqrt(instrument.harmonics[15] * 20000)));
-				} else {
-					harmonic13.setProgress(0);
-					harmonic14.setProgress(0);
-					harmonic15.setProgress(0);
-					harmonic16.setProgress(0);
-				}
-				if (instrument.harmonics.length > 16) {
-					harmonic17.setProgress((int) (Math.sqrt(instrument.harmonics[16] * 20000)));
-					harmonic18.setProgress((int) (Math.sqrt(instrument.harmonics[17] * 20000)));
-					harmonic19.setProgress((int) (Math.sqrt(instrument.harmonics[18] * 20000)));
-					harmonic20.setProgress((int) (Math.sqrt(instrument.harmonics[19] * 20000)));
-					harmonic21.setProgress((int) (Math.sqrt(instrument.harmonics[20] * 20000)));
-					harmonic22.setProgress((int) (Math.sqrt(instrument.harmonics[21] * 20000)));
-					harmonic23.setProgress((int) (Math.sqrt(instrument.harmonics[22] * 20000)));
-					harmonic24.setProgress((int) (Math.sqrt(instrument.harmonics[23] * 20000)));
-					harmonic25.setProgress((int) (Math.sqrt(instrument.harmonics[24] * 20000)));
-					harmonic26.setProgress((int) (Math.sqrt(instrument.harmonics[25] * 20000)));
-					harmonic27.setProgress((int) (Math.sqrt(instrument.harmonics[26] * 20000)));
-					harmonic28.setProgress((int) (Math.sqrt(instrument.harmonics[27] * 20000)));
-					harmonic29.setProgress((int) (Math.sqrt(instrument.harmonics[28] * 20000)));
-					harmonic30.setProgress((int) (Math.sqrt(instrument.harmonics[29] * 20000)));
-					harmonic31.setProgress((int) (Math.sqrt(instrument.harmonics[30] * 20000)));
-					harmonic32.setProgress((int) (Math.sqrt(instrument.harmonics[31] * 20000)));
-				} else {
-					harmonic17.setProgress(0);
-					harmonic18.setProgress(0);
-					harmonic19.setProgress(0);
-					harmonic20.setProgress(0);
-					harmonic21.setProgress(0);
-					harmonic22.setProgress(0);
-					harmonic23.setProgress(0);
-					harmonic24.setProgress(0);
-					harmonic25.setProgress(0);
-					harmonic26.setProgress(0);
-					harmonic27.setProgress(0);
-					harmonic28.setProgress(0);
-					harmonic29.setProgress(0);
-					harmonic30.setProgress(0);
-					harmonic31.setProgress(0);
-					harmonic32.setProgress(0);
+				SeekBar[] harmonicBars = new SeekBar[] {
+						harmonic1, harmonic2, harmonic3, harmonic4, harmonic5, harmonic6, harmonic7, harmonic8,
+						harmonic9, harmonic10, harmonic11, harmonic12, harmonic13, harmonic14, harmonic15, harmonic16,
+						harmonic17, harmonic18, harmonic19, harmonic20, harmonic21, harmonic22, harmonic23, harmonic24,
+						harmonic25, harmonic26, harmonic27, harmonic28, harmonic29, harmonic30, harmonic31, harmonic32
+				};
+				int harmonicsLen = (instrument.harmonics != null) ? instrument.harmonics.length : 0;
+				for (int i = 0; i < harmonicBars.length; i++) {
+					harmonicBars[i].setProgress(i < harmonicsLen ? (int) (Math.sqrt(instrument.harmonics[i] * 20000)) : 0);
 				}
 				if (instrument.filterType == WaveSynth.FILTER_LOWPASS) {
 					filterTypeSpinner.setSelection(0);
@@ -1876,40 +1828,13 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				echoFeedback.setProgress((int) (instrument.echoFeedback * 101));
 				flangeAmount.setProgress((int) (instrument.flangeAmount * 100));
 				flangeRate.setProgress((int) (instrument.flangeRate * 100));
-				sequence1.setProgress((instrument.sequence[0]));
-				sequence2.setProgress((instrument.sequence[1]));
-				sequence3.setProgress((instrument.sequence[2]));
-				sequence4.setProgress((instrument.sequence[3]));
-				sequence5.setProgress((instrument.sequence[4]));
-				sequence6.setProgress((instrument.sequence[5]));
-				sequence7.setProgress((instrument.sequence[6]));
-				sequence8.setProgress((instrument.sequence[7]));
-				if (instrument.sequence.length > 8) {
-					sequence1.setProgress((instrument.sequence[0]));
-					sequence2.setProgress((instrument.sequence[1]));
-					sequence3.setProgress((instrument.sequence[2]));
-					sequence4.setProgress((instrument.sequence[3]));
-					sequence5.setProgress((instrument.sequence[4]));
-					sequence6.setProgress((instrument.sequence[5]));
-					sequence7.setProgress((instrument.sequence[6]));
-					sequence8.setProgress((instrument.sequence[7]));
-					sequence9.setProgress((instrument.sequence[8]));
-					sequence10.setProgress((instrument.sequence[9]));
-					sequence11.setProgress((instrument.sequence[10]));
-					sequence12.setProgress((instrument.sequence[11]));
-					sequence13.setProgress((instrument.sequence[12]));
-					sequence14.setProgress((instrument.sequence[13]));
-					sequence15.setProgress((instrument.sequence[14]));
-					sequence16.setProgress((instrument.sequence[15]));
-				} else {
-					sequence9.setProgress(0);
-					sequence10.setProgress(0);
-					sequence11.setProgress(0);
-					sequence12.setProgress(0);
-					sequence13.setProgress(0);
-					sequence14.setProgress(0);
-					sequence15.setProgress(0);
-					sequence16.setProgress(0);
+				SeekBar[] sequenceBars = new SeekBar[] {
+						sequence1, sequence2, sequence3, sequence4, sequence5, sequence6, sequence7, sequence8,
+						sequence9, sequence10, sequence11, sequence12, sequence13, sequence14, sequence15, sequence16
+				};
+				int sequenceLen = (instrument.sequence != null) ? instrument.sequence.length : 0;
+				for (int i = 0; i < sequenceBars.length; i++) {
+					sequenceBars[i].setProgress(i < sequenceLen ? instrument.sequence[i] : 0);
 				}
 				// sequenceRate.setProgress((int) synth.sequenceRate);
 				sequenceRateTextView.setText(String.valueOf((int) instrument.sequenceRate));
