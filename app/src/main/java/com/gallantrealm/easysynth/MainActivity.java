@@ -8,6 +8,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.gallantrealm.android.ContentUriUtil;
 import com.gallantrealm.easysynth.theme.AuraTheme;
@@ -1317,42 +1319,38 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	}
 
 	public void updateSoundSpinner() {
-		ArrayAdapter<CharSequence> soundAdapter = new ArrayAdapter(this, R.layout.spinner_item);
+		ArrayAdapter<CharSequence> soundAdapter = new ArrayAdapter<>(this, R.layout.spinner_item);
+		Set<String> addedNames = new HashSet<>();
 
 		try {
 			if (getIntent().getData() != null) {
-				soundAdapter.add(getIntent().getData().toString());
+				String data = getIntent().getData().toString();
+				if (addedNames.add(data)) {
+					soundAdapter.add(data);
+				}
 			}
 			String[] assets = getAssets().list("");
 			if (assets == null) {
 				assets = new String[0];
 			}
-			for (int i = 0; i < assets.length; i++) {
-				String filename = assets[i];
+			for (String filename : assets) {
 				int synthpos = filename.indexOf(".easysynth");
 				if (synthpos >= 0) {
 					String name = filename.substring(0, synthpos);
-					soundAdapter.add(name);
+					if (addedNames.add(name)) {
+						soundAdapter.add(name);
+					}
 				}
 			}
 			File filesDir = getFilesDir();
 			File[] files = filesDir.listFiles();
-			// Arrays.sort(files, new Comparator<File>() {
-			//
-			// };
 			if (files != null) {
-				for (int i = 0; i < files.length; i++) {
-					String filename = files[i].getName();
-					boolean found = false;
-					for (int j = 0; j < assets.length; j++) {
-						if (filename.equals(assets[j])) {
-							found = true;
-						}
-					}
-					if (!found) {
-						int synthpos = filename.indexOf(".easysynth");
-						if (synthpos >= 0) {
-							String name = filename.substring(0, synthpos);
+				for (File file : files) {
+					String filename = file.getName();
+					int synthpos = filename.indexOf(".easysynth");
+					if (synthpos >= 0) {
+						String name = filename.substring(0, synthpos);
+						if (addedNames.add(name)) {
 							soundAdapter.add(name);
 						}
 					}
@@ -1361,22 +1359,13 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 			filesDir = getExternalFilesDir(null);
 			files = (filesDir != null) ? filesDir.listFiles() : null;
-			// Arrays.sort(files, new Comparator<File>() {
-			//
-			// };
 			if (files != null) {
-				for (int i = 0; i < files.length; i++) {
-					String filename = files[i].getName();
-					boolean found = false;
-					for (int j = 0; j < assets.length; j++) {
-						if (filename.equals(assets[j])) {
-							found = true;
-						}
-					}
-					if (!found) {
-						int synthpos = filename.indexOf(".wavesynth");
-						if (synthpos >= 0) {
-							String name = filename.substring(0, synthpos);
+				for (File file : files) {
+					String filename = file.getName();
+					int synthpos = filename.indexOf(".wavesynth");
+					if (synthpos >= 0) {
+						String name = filename.substring(0, synthpos);
+						if (addedNames.add(name)) {
 							soundAdapter.add(name);
 						}
 					}
