@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.gallantrealm.easysynth'
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.gallantrealm.easysynth"
         minSdk 28
-        targetSdk 35
-        versionCode 1007
-        versionName "10.7"
+        targetSdk 37
+        versionCode 1008
+        versionName "10.8"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
