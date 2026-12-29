@@ -1794,7 +1794,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				vibratoDestinationSpinner.setSelection(instrument.vibratoDestination);
 				vibratoTypeSpinner.setSelection(instrument.vibratoType);
 				vibratoAmount.setProgress((int) (Math.sqrt(instrument.vibratoAmount * 25000)));
-				vibratoRate.setProgress((int) (Math.pow((instrument.vibratoRate - 1) * 1000, 1.0 / 3))); // synth.vibratoRate
+				vibratoRate.setProgress((int) (Math.pow(Math.max(0, instrument.vibratoRate - 1) * 1000, 1.0 / 3))); // synth.vibratoRate
 																									// =
 																									// progress
 																									// *
@@ -1811,7 +1811,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				vibrato2DestinationSpinner.setSelection(instrument.vibrato2Destination);
 				vibrato2TypeSpinner.setSelection(instrument.vibrato2Type);
 				vibrato2Amount.setProgress((int) (Math.sqrt(instrument.vibrato2Amount * 25000)));
-				vibrato2Rate.setProgress((int) (Math.pow((instrument.vibrato2Rate - 1) * 1000, 1.0 / 3))); // synth.vibrato2Rate
+				vibrato2Rate.setProgress((int) (Math.pow(Math.max(0, instrument.vibrato2Rate - 1) * 1000, 1.0 / 3))); // synth.vibrato2Rate
 																										// =
 																										// progress
 																										// *
@@ -2390,7 +2390,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			return;
 		}
 		if (seekBar == chorusWidth) {
-			instrument.chorusWidth = progress * progress / 10000.0f;
+			instrument.chorusWidth = progressToChorusWidth(progress);
 		} else if (seekBar == harmonic1) {
 			updateWaves();
 		} else if (seekBar == harmonic2) {
@@ -2456,67 +2456,58 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		} else if (seekBar == harmonic32) {
 			updateWaves();
 		} else if (seekBar == filterResonance) {
-			instrument.filterResonance = progress / 100.0f;
+			instrument.filterResonance = progressToUnit(progress);
 			updateWaves();
 		} else if (seekBar == filterLow) {
-			instrument.filterLow = progress / 100.0f;
+			instrument.filterLow = progressToUnit(progress);
 		} else if (seekBar == filterHigh) {
-			instrument.filterHigh = progress / 100.0f;
+			instrument.filterHigh = progressToUnit(progress);
 		} else if (seekBar == filterEnvAttack) {
-			instrument.filterEnvAttack = progress * progress / 50.0f;
+			instrument.filterEnvAttack = progressToEnvTime(progress);
 		} else if (seekBar == filterEnvDecay) {
-			instrument.filterEnvDecay = progress * progress / 50.0f;
+			instrument.filterEnvDecay = progressToEnvTime(progress);
 		} else if (seekBar == filterEnvSustain) {
-			instrument.filterEnvSustain = progress / 100.0f;
+			instrument.filterEnvSustain = progressToUnit(progress);
 		} else if (seekBar == filterEnvRelease) {
-			instrument.filterEnvRelease = progress * progress / 50.0f;
+			instrument.filterEnvRelease = progressToEnvTime(progress);
 		} else if (seekBar == ampVolume) {
-			instrument.ampVolume = progress / 100.0f;
+			instrument.ampVolume = progressToUnit(progress);
 		} else if (seekBar == ampAttack) {
-			instrument.ampAttack = progress * progress / 50.0f;
+			instrument.ampAttack = progressToEnvTime(progress);
 		} else if (seekBar == ampDecay) {
-			if (progress >= 99) {
-				progress = 1000; // make it near infinite
-			}
-			instrument.ampDecay = progress * progress / 50.0f;
+			instrument.ampDecay = progressToDecayTime(progress);
 		} else if (seekBar == ampSustain) {
-			instrument.ampSustain = progress / 100.0f;
+			instrument.ampSustain = progressToUnit(progress);
 		} else if (seekBar == ampRelease) {
-			instrument.ampRelease = progress * progress / 50.0f;
+			instrument.ampRelease = progressToEnvTime(progress);
 		} else if (seekBar == ampOverdrive) {
 			instrument.ampOverdrive = progress;
 		} else if (seekBar == vibratoAmount) {
-			instrument.vibratoAmount = progress * progress / 25000.0f;
+			instrument.vibratoAmount = progressToVibratoAmount(progress);
 		} else if (seekBar == vibratoRate) {
-			instrument.vibratoRate = progress * progress * progress / 1000.0f + 1;
+			instrument.vibratoRate = progressToVibratoRate(progress);
 		} else if (seekBar == vibratoAttack) {
-			instrument.vibratoAttack = progress * progress / 50.0f;
+			instrument.vibratoAttack = progressToEnvTime(progress);
 		} else if (seekBar == vibratoDecay) {
-			if (progress >= 99) {
-				progress = 1000; // make it near infinite
-			}
-			instrument.vibratoDecay = progress * progress / 50.0f;
+			instrument.vibratoDecay = progressToDecayTime(progress);
 		} else if (seekBar == vibrato2Amount) {
-			instrument.vibrato2Amount = progress * progress / 25000.0f;
+			instrument.vibrato2Amount = progressToVibratoAmount(progress);
 		} else if (seekBar == vibrato2Rate) {
-			instrument.vibrato2Rate = progress * progress * progress / 1000.0f + 1;
+			instrument.vibrato2Rate = progressToVibratoRate(progress);
 		} else if (seekBar == vibrato2Attack) {
-			instrument.vibrato2Attack = progress * progress / 50.0f;
+			instrument.vibrato2Attack = progressToEnvTime(progress);
 		} else if (seekBar == vibrato2Decay) {
-			if (progress >= 99) {
-				progress = 1000; // make it near infinite
-			}
-			instrument.vibrato2Decay = progress * progress / 50.0f;
+			instrument.vibrato2Decay = progressToDecayTime(progress);
 		} else if (seekBar == echoAmount) {
-			instrument.echoAmount = progress / 100.0f;
+			instrument.echoAmount = progressToUnit(progress);
 		} else if (seekBar == echoDelay) {
 			instrument.echoDelay = progress * progress / 10201.0f;
 		} else if (seekBar == echoFeedback) {
-			instrument.echoFeedback = progress / 101.0f; // avoid growing
+			instrument.echoFeedback = progressToEchoFeedback(progress);
 		} else if (seekBar == flangeAmount) {
-			instrument.flangeAmount = progress / 100.0f;
+			instrument.flangeAmount = progressToUnit(progress);
 		} else if (seekBar == flangeRate) {
-			instrument.flangeRate = progress / 100.0f;
+			instrument.flangeRate = progressToUnit(progress);
 		} else if (seekBar == portamentoAmount) {
 			instrument.portamentoAmount = progress / 101.0f;
 		} else if (seekBar == sequence1) {
@@ -2727,22 +2718,57 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	public void onProgramChange(int programNum) {
 	}
 
+	private static float ccToProgress(int value) {
+		return Math.max(0, Math.min(127, value)) * 100.0f / 127.0f;
+	}
+
+	private static float progressToUnit(float progress) {
+		return progress / 100.0f;
+	}
+
+	private static float progressToChorusWidth(float progress) {
+		return progress * progress / 10000.0f;
+	}
+
+	private static float progressToEnvTime(float progress) {
+		return progress * progress / 50.0f;
+	}
+
+	private static float progressToDecayTime(float progress) {
+		if (progress >= 99) {
+			progress = 1000; // make it near infinite
+		}
+		return progressToEnvTime(progress);
+	}
+
+	private static float progressToVibratoAmount(float progress) {
+		return progress * progress / 25000.0f;
+	}
+
+	private static float progressToVibratoRate(float progress) {
+		return progress * progress * progress / 1000.0f + 1.0f;
+	}
+
+	private static float progressToEchoFeedback(float progress) {
+		return progress / 101.0f; // avoid growing
+	}
+
 	public void onControlChange(int function, int value) {
 		if (instrument == null) {
 			return;
 		}
+		float progress = ccToProgress(value);
 		if (function == 0) { // ?
 		} else if (function == 1) { // modulation amount
-			// float currentVibratoAmount = progress * progress / 25000.0f;
-			instrument.expression(value / 128.0f);
+			instrument.expression(progressToUnit(progress));
 		} else if (function == 3) { // chorus (pulse) width
-			instrument.chorusWidth = value / 128.0f;
+			instrument.chorusWidth = progressToChorusWidth(progress);
 			updateControls();
 		} else if (function == 7) { // overall volume
 			AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
 			if (am != null) {
 				try {
-					am.setStreamVolume(AudioManager.STREAM_MUSIC, (int) ((value / 128.0f) * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
+					am.setStreamVolume(AudioManager.STREAM_MUSIC, (int) (progressToUnit(progress) * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
 				} catch (SecurityException e) {
 					// Ignore if volume changes are blocked (e.g., Do Not Disturb)
 				}
@@ -2750,26 +2776,26 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		} else if (function == 10) { // pan
 			// doesn't exist
 		} else if (function == 14) { // amp level
-			instrument.ampVolume = value / 128.0f;
+			instrument.ampVolume = progressToUnit(progress);
 			updateControls();
 		} else if (function == 16) { // vibrato rate
-			instrument.vibratoRate = value;
+			instrument.vibratoRate = progressToVibratoRate(progress);
 			updateControls();
 		} else if (function == 17) { // tremelo rate (actually lfo2)
 			// doesn't exist
 		} else if (function == 18) { // vibrato amount
-			instrument.vibratoAmount = value / 128.0f;
+			instrument.vibratoAmount = progressToVibratoAmount(progress);
 			updateControls();
 		} else if (function == 22) { // tremelo amount (actually lfo2)
 			// doesn't exist
 		} else if (function == 28) { // filter sustain
-			instrument.filterEnvSustain = value / 128.0f;
+			instrument.filterEnvSustain = progressToUnit(progress);
 			updateControls();
 		} else if (function == 29) { // filter release
-			instrument.filterEnvRelease = value;
+			instrument.filterEnvRelease = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 31) { // amp sustain
-			instrument.ampSustain = value / 128.0f;
+			instrument.ampSustain = progressToUnit(progress);
 			updateControls();
 		} else if (function == 64) { // damper pedal
 			if (value > 0) {
@@ -2780,44 +2806,44 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		} else if (function == 70) {
 
 		} else if (function == 71) { // filter resonance
-			instrument.filterResonance = value / 128.0f;
+			instrument.filterResonance = progressToUnit(progress);
 			instrument.genWaves();
 			updateControls();
 		} else if (function == 72) { // amp release
-			instrument.ampRelease = value;
+			instrument.ampRelease = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 73) { // amp attack
-			instrument.ampAttack = value;
+			instrument.ampAttack = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 74) { // filter cutoff
-			instrument.filterLow = value / 128.0f;
+			instrument.filterLow = progressToUnit(progress);
 			updateControls();
 		} else if (function == 75) { // amp decay
-			instrument.ampDecay = value;
+			instrument.ampDecay = progressToDecayTime(progress);
 			updateControls();
 		} else if (function == 76) { // vibrato rate
-			instrument.vibratoRate = value / 128.0f;
+			instrument.vibratoRate = progressToVibratoRate(progress);
 			updateControls();
 		} else if (function == 77) { // vibrato amount
-			instrument.vibratoAmount = value / 128.0f;
+			instrument.vibratoAmount = progressToVibratoAmount(progress);
 			updateControls();
 		} else if (function == 78) { // vibrato attack
-			instrument.vibratoAttack = value;
+			instrument.vibratoAttack = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 81) { // filter depth
-			instrument.filterHigh = value / 128.0f;
+			instrument.filterHigh = progressToUnit(progress);
 			updateControls();
 		} else if (function == 82) { // filter attack
-			instrument.filterEnvAttack = value;
+			instrument.filterEnvAttack = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 83) { // filter decay
-			instrument.filterEnvDecay = value;
+			instrument.filterEnvDecay = progressToEnvTime(progress);
 			updateControls();
 		} else if (function == 91) { // reverb amount
-			instrument.echoFeedback = value / 128.0f;
+			instrument.echoFeedback = progressToEchoFeedback(progress);
 			updateControls();
 		} else if (function == 93) { // chorus amount
-			instrument.echoAmount = value / 128.0f;
+			instrument.echoAmount = progressToUnit(progress);
 			updateControls();
 		}
 
