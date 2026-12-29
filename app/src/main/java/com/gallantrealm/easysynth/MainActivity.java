@@ -1060,17 +1060,18 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	class UpdateThread extends Thread {
 
-		boolean stopThread;;
+		volatile boolean stopThread;
 
 		public void safeStop() {
 			stopThread = true;
+			interrupt();
 		}
 
 		@Override
 		public void run() {
 			try {
 				while (!stopThread) {
-					if (instrument != null) {
+					if (synth != null) {
 						final int time = synth.getRecordTime();
 						runOnUiThread(new Runnable() {
 							@Override
@@ -1084,10 +1085,11 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 								}
 							}
 						});
-						Thread.sleep(250);
 					}
+					Thread.sleep(250);
 				}
 			} catch (InterruptedException e) {
+				// Stopped while sleeping
 			}
 		}
 	}
