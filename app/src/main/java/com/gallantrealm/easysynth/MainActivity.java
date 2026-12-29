@@ -2746,6 +2746,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	}
 
 	public void onControlChange(int function, int value) {
+		if (instrument == null) {
+			return;
+		}
 		if (function == 0) { // ?
 		} else if (function == 1) { // modulation amount
 			// float currentVibratoAmount = progress * progress / 25000.0f;
@@ -2755,7 +2758,13 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			updateControls();
 		} else if (function == 7) { // overall volume
 			AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-			am.setStreamVolume(AudioManager.STREAM_MUSIC, (int) ((value / 128.0f) * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
+			if (am != null) {
+				try {
+					am.setStreamVolume(AudioManager.STREAM_MUSIC, (int) ((value / 128.0f) * am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), 0);
+				} catch (SecurityException e) {
+					// Ignore if volume changes are blocked (e.g., Do Not Disturb)
+				}
+			}
 		} else if (function == 10) { // pan
 			// doesn't exist
 		} else if (function == 14) { // amp level
@@ -2783,7 +2792,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		} else if (function == 64) { // damper pedal
 			if (value > 0) {
 				instrument.ampRelease = instrument.ampDecay;
-			} else {
+			} else if (sound != null) {
 				instrument.ampRelease = sound.ampRelease;
 			}
 		} else if (function == 70) {
@@ -2851,17 +2860,21 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			instrument.keyRelease(2);
 			instrument.keyRelease(3);
 			instrument.keyRelease(4);
-			monoRadio.setChecked(true);
-			polyRadio.setChecked(false);
-			chorusRadio.setChecked(false);
+			runOnUiThread(() -> {
+				monoRadio.setChecked(true);
+				polyRadio.setChecked(false);
+				chorusRadio.setChecked(false);
+			});
 		} else if (function == 127) { // poly mode on
 			instrument.keyRelease(1);
 			instrument.keyRelease(2);
 			instrument.keyRelease(3);
 			instrument.keyRelease(4);
-			polyRadio.setChecked(true);
-			chorusRadio.setChecked(false);
-			monoRadio.setChecked(false);
+			runOnUiThread(() -> {
+				polyRadio.setChecked(true);
+				chorusRadio.setChecked(false);
+				monoRadio.setChecked(false);
+			});
 		}
 		instrument.updateParams();
 	}
