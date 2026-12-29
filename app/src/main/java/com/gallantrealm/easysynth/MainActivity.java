@@ -737,12 +737,16 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		// select the sound from last session, or the first sound
 		String soundName = clientModel.getInstrumentName();
 		int soundPosition = 0;
-		for (int i = 0; i < soundSpinner.getCount(); i++) {
-			if (soundName.equals(soundSpinner.getItemAtPosition(i))) {
-				soundPosition = i;
+		if (soundName != null) {
+			for (int i = 0; i < soundSpinner.getCount(); i++) {
+				if (soundName.equals(soundSpinner.getItemAtPosition(i))) {
+					soundPosition = i;
+				}
 			}
 		}
-		soundSpinner.setSelection(soundPosition);
+		if (soundSpinner.getCount() > 0) {
+			soundSpinner.setSelection(soundPosition);
+		}
 
 		if (clientModel.getPlayCount() <= 1) {
 			// Choose a good default keyboard size
@@ -1306,6 +1310,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				soundAdapter.add(getIntent().getData().toString());
 			}
 			String[] assets = getAssets().list("");
+			if (assets == null) {
+				assets = new String[0];
+			}
 			for (int i = 0; i < assets.length; i++) {
 				String filename = assets[i];
 				int synthpos = filename.indexOf(".easysynth");
@@ -1339,7 +1346,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			}
 
 			filesDir = getExternalFilesDir(null);
-			files = filesDir.listFiles();
+			files = (filesDir != null) ? filesDir.listFiles() : null;
 			// Arrays.sort(files, new Comparator<File>() {
 			//
 			// };
@@ -1376,9 +1383,15 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 //			return;
 //		}
 		String initiallSoundName = (String) soundSpinner.getSelectedItem();
-		if (initiallSoundName.startsWith("file://")) {
+		if (initiallSoundName == null) {
+			initiallSoundName = "";
+		} else if (initiallSoundName.startsWith("file://")) {
 			initiallSoundName = initiallSoundName.substring(initiallSoundName.lastIndexOf("/") + 1);
-			initiallSoundName = initiallSoundName.substring(0, initiallSoundName.length() - ".easysynth".length());
+			if (initiallSoundName.endsWith(".easysynth")) {
+				initiallSoundName = initiallSoundName.substring(0, initiallSoundName.length() - ".easysynth".length());
+			} else if (initiallSoundName.endsWith(".wavesynth")) {
+				initiallSoundName = initiallSoundName.substring(0, initiallSoundName.length() - ".wavesynth".length());
+			}
 		}
 		final String initialSoundName = initiallSoundName;
 		final InputDialog promptForName = new InputDialog(this, "Save", "Save sound as ", initialSoundName, new String[] { "Save", "Cancel" });
@@ -1387,6 +1400,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			public void onDismiss(DialogInterface dialog) {
 				if (promptForName.getButtonPressed() == 0) {
 					String soundName = promptForName.getValue();
+					if (soundName == null || soundName.isEmpty()) {
+						return;
+					}
 					Sound sound = instrument.generateSound();
 					clientModel.saveObject(sound, soundName + ".wavesynth", true);
 					dirty = false;
@@ -1451,6 +1467,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	}
 
 	public void loadSound(String soundName) {
+		if (soundName == null) {
+			return;
+		}
 		if (soundName.startsWith("file://")) { // playing a sent sound
 			sound = (Sound) clientModel.loadObject(soundName, true);
 			applySound(sound);
@@ -1477,6 +1496,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	public void deleteSound() {
 		final String soundName = (String) soundSpinner.getSelectedItem();
+		if (soundName == null) {
+			return;
+		}
 		final MessageDialog promptForDelete = new MessageDialog(this, "Delete", "Delete sound?", new String[] { "OK", "Cancel" });
 		promptForDelete.setOnDismissListener(new OnDismissListener() {
 			@Override
