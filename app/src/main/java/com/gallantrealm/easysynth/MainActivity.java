@@ -1615,15 +1615,27 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 						contentValues.put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav");
 						contentValues.put(MediaStore.MediaColumns.RELATIVE_PATH, "Music/WaveSynth");
 						Uri uri = contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, contentValues);
-						try {
-							OutputStream outputStream = contentResolver.openOutputStream(uri);
-							synth.saveRecording(new BufferedOutputStream(outputStream));
+						if (uri == null) {
+							Toast.makeText(MainActivity.this, "Cannot save recording.", Toast.LENGTH_LONG).show();
+							return;
+						}
+						try (OutputStream outputStream = contentResolver.openOutputStream(uri)) {
+							if (outputStream == null) {
+								contentResolver.delete(uri, null, null);
+								Toast.makeText(MainActivity.this, "Cannot save recording.", Toast.LENGTH_LONG).show();
+								return;
+							}
+							try (BufferedOutputStream bufferedStream = new BufferedOutputStream(outputStream)) {
+								synth.saveRecording(bufferedStream);
+							}
 							System.out.println("Recording saved.");
 							unsavedRecording = false;
 							Toast toast = Toast.makeText(MainActivity.this, "Saved to Music/WaveSynth/" + recordname + ".wav", Toast.LENGTH_LONG);
 							toast.show();
 						} catch (IOException e) {
-							throw new RuntimeException(e);
+							contentResolver.delete(uri, null, null);
+							e.printStackTrace();
+							Toast.makeText(MainActivity.this, "Error saving recording: " + e.getMessage(), Toast.LENGTH_LONG).show();
 						}
 					}
 				}
@@ -1633,10 +1645,12 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	}
 
 	private void finishSavingRecording(File file) {
-		try {
-			synth.saveRecording(new BufferedOutputStream(new FileOutputStream(file)));
+		try (BufferedOutputStream bufferedStream = new BufferedOutputStream(new FileOutputStream(file))) {
+			synth.saveRecording(bufferedStream);
 		} catch (IOException e) {
-			throw new RuntimeException(e);
+			e.printStackTrace();
+			Toast.makeText(MainActivity.this, "Error saving recording: " + e.getMessage(), Toast.LENGTH_LONG).show();
+			return;
 		}
 		sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, Uri.fromFile(file)));
 
