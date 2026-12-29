@@ -819,42 +819,55 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 			@Override
 			public void onItemSelected(AdapterView av, View v, int arg2, long arg3) {
-				if (filterTypeSpinner.getSelectedItem().equals("Low Pass")) {
-					instrument.filterType = instrument.FILTER_LOWPASS;
+				switch (filterTypeSpinner.getSelectedItemPosition()) {
+				case 0: // Low Pass
+					instrument.filterType = WaveSynth.FILTER_LOWPASS;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Band Pass")) {
-					instrument.filterType = instrument.FILTER_BANDPASS;
+					break;
+				case 1: // Band Pass
+					instrument.filterType = WaveSynth.FILTER_BANDPASS;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Fade")) {
-					instrument.filterType = instrument.FILTER_FADE;
+					break;
+				case 2: // High Pass
+					instrument.filterType = WaveSynth.FILTER_HIGHPASS;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("High Pass")) {
-					instrument.filterType = instrument.FILTER_HIGHPASS;
+					break;
+				case 3: // Fade
+					instrument.filterType = WaveSynth.FILTER_FADE;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Comb 1")) {
-					instrument.filterType = instrument.FILTER_COMB1;
+					break;
+				case 4: // Comb 1
+					instrument.filterType = WaveSynth.FILTER_COMB1;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Comb 2")) {
-					instrument.filterType = instrument.FILTER_COMB2;
+					break;
+				case 5: // Comb 2
+					instrument.filterType = WaveSynth.FILTER_COMB2;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Comb 3")) {
-					instrument.filterType = instrument.FILTER_COMB3;
+					break;
+				case 6: // Comb 3
+					instrument.filterType = WaveSynth.FILTER_COMB3;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Comb 4")) {
-					instrument.filterType = instrument.FILTER_COMB4;
+					break;
+				case 7: // Comb 4
+					instrument.filterType = WaveSynth.FILTER_COMB4;
 					instrument.filterFixed = false;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Formant 1")) {
-					instrument.filterType = instrument.FILTER_FORMANT1;
+					break;
+				case 8: // Formant 1
+					instrument.filterType = WaveSynth.FILTER_FORMANT1;
 					instrument.filterFixed = true;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Formant 2")) {
-					instrument.filterType = instrument.FILTER_FORMANT2;
+					break;
+				case 9: // Formant 2
+					instrument.filterType = WaveSynth.FILTER_FORMANT2;
 					instrument.filterFixed = true;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Formant 3")) {
-					instrument.filterType = instrument.FILTER_FORMANT3;
+					break;
+				case 10: // Formant 3
+					instrument.filterType = WaveSynth.FILTER_FORMANT3;
 					instrument.filterFixed = true;
-				} else if (filterTypeSpinner.getSelectedItem().equals("Formant 4")) {
-					instrument.filterType = instrument.FILTER_FORMANT4;
+					break;
+				case 11: // Formant 4
+					instrument.filterType = WaveSynth.FILTER_FORMANT4;
 					instrument.filterFixed = true;
+					break;
 				}
 				instrument.genWaves();
 				instrument.updateParams();
