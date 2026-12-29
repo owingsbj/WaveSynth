@@ -1472,8 +1472,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			@Override
 			public void onDismiss(DialogInterface dialog) {
 				if (promptForDelete.getButtonPressed() == 0) {
+					clientModel.deleteObject(soundName + ".wavesynth", true);
 					clientModel.deleteObject(soundName + ".easysynth", true);
-					System.out.println("Deleted sound " + soundName + ".easysynth");
+					System.out.println("Deleted sound " + soundName);
 					updateSoundSpinner();
 				}
 			}
