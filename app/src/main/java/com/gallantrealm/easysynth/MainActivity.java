@@ -1941,8 +1941,8 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		float y = event.getY(index);
 		if (keyboardLocation == null) {
 			keyboardLocation = new int[2];
-			keyboard.getLocationOnScreen(keyboardLocation);
 		}
+		keyboard.getLocationOnScreen(keyboardLocation);
 		x += keyboardLocation[0];
 		y += keyboardLocation[1];
 		if (event.getActionMasked() == MotionEvent.ACTION_DOWN || event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
