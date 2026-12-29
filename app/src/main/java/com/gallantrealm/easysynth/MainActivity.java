@@ -2101,6 +2101,12 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				note = 20;
 			} else if (isPointInsideView(x, y, key23)) {
 				note = 22;
+			} else if (isPointInsideView(x, y, key26)) {
+				note = 25;
+			} else if (isPointInsideView(x, y, key28)) {
+				note = 27;
+			} else if (isPointInsideView(x, y, key31)) {
+				note = 30;
 			} else if (x <= 0 || isPointInsideView(x, y, key1)) {
 				note = 0;
 			} else if (isPointInsideView(x, y, key3)) {
@@ -2125,26 +2131,18 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				note = 17;
 			} else if (isPointInsideView(x, y, key20)) {
 				note = 19;
-			} else if (isPointInsideView(x, y, key21)) {
-				note = 20;
 			} else if (isPointInsideView(x, y, key22)) {
 				note = 21;
 			} else if (isPointInsideView(x, y, key24)) {
 				note = 23;
 			} else if (isPointInsideView(x, y, key25)) {
 				note = 24;
-			} else if (isPointInsideView(x, y, key26)) {
-				note = 25;
 			} else if (isPointInsideView(x, y, key27)) {
 				note = 26;
-			} else if (isPointInsideView(x, y, key28)) {
-				note = 27;
 			} else if (isPointInsideView(x, y, key29)) {
 				note = 28;
 			} else if (isPointInsideView(x, y, key30)) {
 				note = 29;
-			} else if (isPointInsideView(x, y, key31)) {
-				note = 30;
 			} else if (isPointInsideView(x, y, key32)) {
 				note = 31;
 			} else {
