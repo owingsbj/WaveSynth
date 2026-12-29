@@ -47,6 +47,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.DisplayMetrics;
+import android.util.SparseIntArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -1947,12 +1948,12 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		// synth.stop();
 	}
 
-	int[] lastNote = new int[20]; // for finger
+	SparseIntArray lastNote = new SparseIntArray(); // keyed by pointerId
 	int lastNote1;
 	int lastNote2;
 	int lastNote3;
 	int lastNote4;
-	int[] lastVoice = new int[20];
+	SparseIntArray lastVoice = new SparseIntArray(); // keyed by pointerId
 
 	private static final int PRESS = 1;
 	private static final int RELEASE = 2;
@@ -1986,7 +1987,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				updateControls();
 				startAutoRepeat(v);
 			} else {
-				doKey(event.getPointerId(index) + 1, x, y, PRESS, pointerCount);
+				doKey(event.getPointerId(index), x, y, PRESS, pointerCount);
 				lastTouchDownX = x;
 				lastTouchDownY = y;
 			}
@@ -1996,7 +1997,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			} else if (v == sequenceRateDownButton) {
 				stopAutoRepeat();
 			} else {
-				doKey(event.getPointerId(index) + 1, x, y, RELEASE, pointerCount);
+				doKey(event.getPointerId(index), x, y, RELEASE, pointerCount);
 			}
 		} else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
 			if (v == sequenceRateUpButton) {
@@ -2005,9 +2006,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				for (int i = 0; i < pointerCount; i++) {
 					int historySize = event.getHistorySize();
 					for (int h = 0; h < historySize; h++) {
-						doKey(event.getPointerId(i) + 1, event.getHistoricalX(i, h) + keyboardLocation[0], Math.max(0, event.getHistoricalY(i, h) + keyboardLocation[1]), SLIDE, pointerCount);
+						doKey(event.getPointerId(i), event.getHistoricalX(i, h) + keyboardLocation[0], Math.max(0, event.getHistoricalY(i, h) + keyboardLocation[1]), SLIDE, pointerCount);
 					}
-					doKey(event.getPointerId(i) + 1, event.getX(i) + keyboardLocation[0], Math.max(0, event.getY(i) + keyboardLocation[1]), SLIDE, pointerCount);
+					doKey(event.getPointerId(i), event.getX(i) + keyboardLocation[0], Math.max(0, event.getY(i) + keyboardLocation[1]), SLIDE, pointerCount);
 				}
 			}
 		}
@@ -2187,6 +2188,7 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 		float velocity = Math.min(1.0f, 4.0f - 4.0f * (y - coords[1]) / keyboard.getHeight());
 
 		int voice = 1;
+		int prevNote = lastNote.get(finger, note);
 
 		if (instrument.mode == WaveSynth.MODE_MONOPHONIC) {
 			if (type == PRESS) {
@@ -2195,14 +2197,14 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				initialY = y;
 			} else if (type == RELEASE) {
 				if (fingers == 1) {
-					keyRelease(1, lastNote[finger]);
+					keyRelease(1, prevNote);
 				} else {
 					getKeyForNote(note).setPressed(false);
 				}
 			} else if (type == SLIDE) {
-				if (note != lastNote[finger]) {
+				if (note != prevNote) {
 					instrument.keyRelease(1);
-					getKeyForNote(lastNote[finger]).setPressed(false);
+					getKeyForNote(prevNote).setPressed(false);
 					instrument.keyPress(1, note, velocity, true, false);
 					getKeyForNote(note).setPressed(true);
 				} else {
@@ -2216,17 +2218,17 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 				initialY = y;
 			} else if (type == RELEASE) {
 				if (fingers == 1) {
-					keyRelease(1, lastNote[finger]);
+					keyRelease(1, prevNote);
 				} else {
 					getKeyForNote(note).setPressed(false);
 				}
 			} else if (type == SLIDE) {
-				if (note != lastNote[finger]) {
+				if (note != prevNote) {
 					instrument.keyRelease(1);
 					instrument.keyRelease(2);
 					instrument.keyRelease(3);
 					instrument.keyRelease(4);
-					getKeyForNote(lastNote[finger]).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
+					getKeyForNote(prevNote).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
 					instrument.keyPress(1, note, velocity, true, false);
 					getKeyForNote(note).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, 0, 0, 0));
 				} else {
@@ -2235,29 +2237,28 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			}
 		} else { // polyphonic
 			voice = instrument.getVoice(note);
+			int prevVoice = lastVoice.get(finger, voice);
 			if (type == PRESS) {
 				keyPress(voice, note, velocity);
 			} else if (type == RELEASE) {
 				keyRelease(voice, note);
 			} else if (type == SLIDE) {
 				if (!holdButton.isChecked()) {
-					if (lastVoice[finger] != voice) {
-						keyRelease(lastVoice[finger], lastNote[finger]);
-						getKeyForNote(lastNote[finger]).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
+					if (prevVoice != voice) {
+						keyRelease(prevVoice, prevNote);
+						getKeyForNote(prevNote).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0, 0, 0));
 						instrument.keyPress(voice, note, velocity, true, false);
 						getKeyForNote(note).dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, 0, 0, 0));
 					}
 				}
 			}
 		}
-		lastNote[finger] = note;
-		lastVoice[finger] = voice;
-		// if the action is up, remove the upped finger from the lastvoice array
 		if (type == RELEASE) {
-			for (int i = finger; i < lastVoice.length - 1; i++) {
-				lastVoice[finger] = lastVoice[finger + 1];
-				lastNote[finger] = lastNote[finger + 1];
-			}
+			lastNote.delete(finger);
+			lastVoice.delete(finger);
+		} else {
+			lastNote.put(finger, note);
+			lastVoice.put(finger, voice);
 		}
 	}
 
