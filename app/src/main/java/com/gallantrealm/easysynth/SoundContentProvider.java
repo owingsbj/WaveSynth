@@ -19,7 +19,7 @@ import android.os.ParcelFileDescriptor;
 
 public class SoundContentProvider extends ContentProvider {
 
-	private static final String AUTHORITY = "com.gallantrealm.easysynth";
+	private static final String AUTHORITY = "com.gallantrealm.wavesynth";
 
 	public SoundContentProvider() {
 	}
@@ -31,7 +31,7 @@ public class SoundContentProvider extends ContentProvider {
 
 	@Override
 	public String getType(Uri uri) {
-		return "application/vnd.gallantrealm.easysynth";
+		return "application/vnd.gallantrealm.wavesynth";
 	}
 
 	@Override
@@ -57,7 +57,7 @@ public class SoundContentProvider extends ContentProvider {
 
 	@Override
 	public String[] getStreamTypes(Uri uri, String mimeTypeFilter) {
-		return new String[] { "application/vnd.gallantrealm.easysynth" };
+		return new String[] { "application/vnd.gallantrealm.wavesynth" };
 	}
 
 //	@Override

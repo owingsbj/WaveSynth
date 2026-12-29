@@ -41,7 +41,7 @@
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.gallantrealm.easysynth.fileprovider"
+            android:authorities="com.gallantrealm.wavesynth.fileprovider"
             android:grantUriPermissions="true"
             android:exported="false">
             <meta-data
@@ -49,7 +49,7 @@
                 android:resource="@xml/filepaths" />
         </provider>
         <provider android:name="com.gallantrealm.easysynth.SoundContentProvider"
-            android:authorities="com.gallantrealm.easysynth" android:exported="true"
+            android:authorities="com.gallantrealm.wavesynth" android:exported="true"
             android:grantUriPermissions="true">
         </provider>
     </application>

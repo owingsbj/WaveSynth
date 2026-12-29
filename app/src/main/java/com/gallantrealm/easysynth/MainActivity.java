@@ -1417,18 +1417,26 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 
 	public void sendSound() {
 		final String soundName = (String) soundSpinner.getSelectedItem();
+		if (soundName == null) {
+			return;
+		}
 		try {
 			Sound sound = instrument.generateSound();
 
 //			File file = clientModel.exportObject(sound, soundName + ".easysynth");
 //			System.out.println("Exported sound as " + soundName + ".easysynth");
 			File file = clientModel.saveObject(sound, soundName + ".wavesynth", true);
+			if (file == null) {
+				Toast.makeText(this, "Cannot share sound.", Toast.LENGTH_SHORT).show();
+				return;
+			}
 			System.out.println("Sending sound in file "+file);
 			Intent intent = new Intent(Intent.ACTION_SEND);
 			intent.setType("application/vnd.gallantrealm.wavesynth");
 //			Uri uri = Uri.fromFile(file);
 			Uri uri = FileProvider.getUriForFile(this, "com.gallantrealm.wavesynth.fileprovider", file);
 			intent.putExtra(Intent.EXTRA_STREAM, uri);
+			intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 			intent.putExtra(Intent.EXTRA_SUBJECT, soundName);
 			if (clientModel.isAmazon()) {
 				intent.putExtra(Intent.EXTRA_TEXT, "Sharing an WaveSynth instrument with you.  You can play it by installing EasySynth from the Amazon AppStore!");
@@ -1437,7 +1445,8 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 			}
 			clientModel.getContext().startActivity(intent);
 		} catch (Exception e) { // might fail
-			// ignore
+			e.printStackTrace();
+			Toast.makeText(this, "Cannot share sound.", Toast.LENGTH_SHORT).show();
 		}
 	}
 
