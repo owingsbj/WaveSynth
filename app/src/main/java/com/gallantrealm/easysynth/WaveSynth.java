@@ -1275,12 +1275,16 @@ public class WaveSynth extends AbstractInstrument {
 			// sequencer
 			if (sequencerRunning) {
 				float lastSequenceIndex = sequenceIndex;
-				sequenceIndex += sequenceRate / ENVELOPE_RATE / 60.0f;
-				if (sequenceIndex >= SEQUENCE_LENGTH) {
-					sequenceIndex = sequenceIndex - SEQUENCE_LENGTH;
+				float step = sequenceRate / ENVELOPE_RATE / 60.0f;
+				if (step > 0 && !Float.isInfinite(step)) {
+					sequenceIndex = (sequenceIndex + step) % SEQUENCE_LENGTH;
 				}
-				if ((int) lastSequenceIndex != (int) sequenceIndex) {
-					sequenceNote = sequence[(int) sequenceIndex];
+				if (!(sequenceIndex >= 0 && sequenceIndex < SEQUENCE_LENGTH)) {
+					sequenceIndex = 0;
+				}
+				int seqIdx = (int) sequenceIndex;
+				if ((int) lastSequenceIndex != seqIdx) {
+					sequenceNote = sequence[seqIdx];
 					if (sequenceNote != 0) {
 						if (mode == MODE_MONOPHONIC) {
 							internalKeyPress(1, sequencerBaseNote, 1.0f, false, true, 0);
@@ -1298,7 +1302,7 @@ public class WaveSynth extends AbstractInstrument {
 						internalKeyRelease(3);
 						internalKeyRelease(4);
 					}
-					if (!sequenceLoop && ((int) sequenceIndex) == SEQUENCE_LENGTH - 1) {
+					if (!sequenceLoop && seqIdx == SEQUENCE_LENGTH - 1) {
 						sequencerRunning = false;
 						internalKeyRelease(1);
 						internalKeyRelease(2);
