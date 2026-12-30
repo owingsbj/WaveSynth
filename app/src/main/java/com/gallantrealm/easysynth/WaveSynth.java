@@ -11,6 +11,7 @@ import com.gallantrealm.mysynth.MySynthMidi;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 
 public class WaveSynth extends AbstractInstrument {
 
@@ -157,8 +158,19 @@ public class WaveSynth extends AbstractInstrument {
 	boolean waveGeneratorRunning;
 	private static final int TABLE_SIZE = 256; // number of waves
 	private static final int WAVE_SIZE = 4096; // number of samples in each wave
+	private static final int WAVE_SHIFT = 12; // 1 << 12 == WAVE_SIZE
 	private static final int WAVE_MASK = 0xfff; // one less than wave size
-	private volatile int[][] waveTable = new int[TABLE_SIZE][WAVE_SIZE];
+
+	private static final class WaveTableData {
+		final short[] samples = new short[TABLE_SIZE * WAVE_SIZE];
+		final float[] rowGain = new float[TABLE_SIZE];
+	}
+
+	private transient WaveTableData waveTableBufferA = new WaveTableData();
+	private transient WaveTableData waveTableBufferB;
+	private transient int[] waveRowScratch;
+	private transient int[] waveRowMaxMags;
+	private transient volatile WaveTableData waveTable = waveTableBufferA;
 
 	/**
 	 * Update waves based on harmonic selection and filtering
@@ -197,20 +209,43 @@ public class WaveSynth extends AbstractInstrument {
 //						normalize(newWaveTable);
 //						waveTable = newWaveTable;
 
-						// build a more detailed table for the best sound
-						int[][] newWaveTable = new int[TABLE_SIZE][WAVE_SIZE];
+						// build a more detailed table for the best sound using a reusable double buffer
+						if (waveTableBufferB == null) {
+							waveTableBufferB = new WaveTableData();
+						}
+						if (waveRowScratch == null) {
+							waveRowScratch = new int[WAVE_SIZE];
+						}
+						if (waveRowMaxMags == null) {
+							waveRowMaxMags = new int[TABLE_SIZE];
+						}
+						WaveTableData nextWaveTable = (waveTable == waveTableBufferA) ? waveTableBufferB : waveTableBufferA;
+						int[] rowScratch = waveRowScratch;
+						int[] rowMaxMags = waveRowMaxMags;
+						short[] samples = nextWaveTable.samples;
+						int globalMaxMag = 0;
 						for (int t = 0; t < TABLE_SIZE && !needToGenerateWaves; t++) {
-							genWave(t, newWaveTable);
+							Arrays.fill(rowScratch, 0);
+							genWave(t, rowScratch);
+							int rowMaxMag = storeRow(t, rowScratch, samples);
+							rowMaxMags[t] = rowMaxMag;
+							if (rowMaxMag > globalMaxMag) {
+								globalMaxMag = rowMaxMag;
+							}
 						} // for t in TABLE_SIZE
 						if (!needToGenerateWaves) {
-							normalize(newWaveTable);
-							waveTable = newWaveTable;
+							float invGlobalMaxMag = globalMaxMag > 0 ? 1.0f / globalMaxMag : 0.0f;
+							float[] rowGain = nextWaveTable.rowGain;
+							for (int t = 0; t < TABLE_SIZE; t++) {
+								rowGain[t] = rowMaxMags[t] * invGlobalMaxMag;
+							}
+							waveTable = nextWaveTable;
 						}
 					}
 					System.out.println("EasySynth.genWaves -- done");
 				}
 
-				public void genWave(int t, int[][] newWaveTable) {
+				public void genWave(int t, int[] nwt) {
 					for (int h = 0; h < harmonics.length; h++) {
 						if (harmonics[h] != 0) {
 							float hVol = 1;
@@ -285,7 +320,6 @@ public class WaveSynth extends AbstractInstrument {
 							hVol *= 0.9f; // avoids clipping
 							// float q = 1.0f / WAVE_SIZE * FastMath.PI * 2 * (h + 1);
 							float q = 1.0f / WAVE_SIZE * FastMath.PI * 2 * (h + 1) * FastMath.radToIndex;
-							int[] nwt = newWaveTable[t];
 							for (int i = 0; i < WAVE_SIZE; i++) {
 								// newWaveTable[t][i] += (int) (hVol * FastMath.sin(q * i) * K32);
 								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
@@ -324,55 +358,25 @@ public class WaveSynth extends AbstractInstrument {
 					}
 				}
 
-				public void normalize(int[][] newWaveTable) {
-					// normalize and divide by five (to account for polyphonic/chorus volumes and some echo feedback)
-					int maxmag = 1;
-					for (int t = 0; t < TABLE_SIZE; t++) {
-						int[] nwt = newWaveTable[t];
-						for (int i = 0; i < WAVE_SIZE; i++) {
-							int mag = Math.abs(nwt[i]);
-							if (mag > maxmag) {
-								maxmag = mag;
-							}
+				private int storeRow(int t, int[] rowScratch, short[] samples) {
+					int rowMaxMag = 0;
+					for (int i = 0; i < WAVE_SIZE; i++) {
+						int mag = Math.abs(rowScratch[i]);
+						if (mag > rowMaxMag) {
+							rowMaxMag = mag;
 						}
 					}
-					float multiplier = 0.75f / ((float) maxmag / K32); // 0.75 avoids clipping
-					for (int t = 0; t < TABLE_SIZE; t++) {
-						int[] nwt = newWaveTable[t];
+					int rowOffset = t << WAVE_SHIFT;
+					if (rowMaxMag == 0) {
+						Arrays.fill(samples, rowOffset, rowOffset + WAVE_SIZE, (short) 0);
+					} else {
+						// 0.75 * K32 = 24576 avoids clipping and fits in signed 16-bit short
+						float rowScale = 0.75f * K32 / rowMaxMag;
 						for (int i = 0; i < WAVE_SIZE; i++) {
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
-							i++;
-							nwt[i] = (int) (nwt[i] * multiplier);
+							samples[rowOffset + i] = (short) (rowScratch[i] * rowScale);
 						}
 					}
+					return rowMaxMag;
 				}
 
 		};
@@ -1205,22 +1209,25 @@ public class WaveSynth extends AbstractInstrument {
 		int filterIndex3 = clampTableIndex(modFilterAmp3 >> 15);
 		int filterIndex4 = clampTableIndex(modFilterAmp4 >> 15);
 
+		WaveTableData wt = waveTable;
+		short[] wtSamples = wt.samples;
+		float[] wtRowGain = wt.rowGain;
 		float sample1, sample2, sample3, sample4;
 		if (mode == MODE_MONOPHONIC) {
-			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
+			sample1 = smoothamp1 * wtSamples[(filterIndex1 << WAVE_SHIFT) | ((ph1 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex1] / 16768.0f;
 			sample2 = 0;
 			sample3 = 0;
 			sample4 = 0;
 		} else if (mode == MODE_POLYPHONIC) {
-			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
-			sample2 = smoothamp2 * waveTable[filterIndex2][(ph2 >> 15) & WAVE_MASK] / 16768.0f;
-			sample3 = smoothamp3 * waveTable[filterIndex3][(ph3 >> 15) & WAVE_MASK] / 16768.0f;
-			sample4 = smoothamp4 * waveTable[filterIndex4][(ph4 >> 15) & WAVE_MASK] / 16768.0f;
+			sample1 = smoothamp1 * wtSamples[(filterIndex1 << WAVE_SHIFT) | ((ph1 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex1] / 16768.0f;
+			sample2 = smoothamp2 * wtSamples[(filterIndex2 << WAVE_SHIFT) | ((ph2 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex2] / 16768.0f;
+			sample3 = smoothamp3 * wtSamples[(filterIndex3 << WAVE_SHIFT) | ((ph3 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex3] / 16768.0f;
+			sample4 = smoothamp4 * wtSamples[(filterIndex4 << WAVE_SHIFT) | ((ph4 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex4] / 16768.0f;
 		} else { // chorus
-			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 32768.0f;
-			sample2 = smoothamp2 * waveTable[filterIndex2][(ph2 >> 15) & WAVE_MASK] / 32768.0f;
-			sample3 = smoothamp3 * waveTable[filterIndex3][(ph3 >> 15) & WAVE_MASK] / 32768.0f;
-			sample4 = smoothamp4 * waveTable[filterIndex4][(ph4 >> 15) & WAVE_MASK] / 32768.0f;
+			sample1 = smoothamp1 * wtSamples[(filterIndex1 << WAVE_SHIFT) | ((ph1 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex1] / 32768.0f;
+			sample2 = smoothamp2 * wtSamples[(filterIndex2 << WAVE_SHIFT) | ((ph2 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex2] / 32768.0f;
+			sample3 = smoothamp3 * wtSamples[(filterIndex3 << WAVE_SHIFT) | ((ph3 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex3] / 32768.0f;
+			sample4 = smoothamp4 * wtSamples[(filterIndex4 << WAVE_SHIFT) | ((ph4 >> 15) & WAVE_MASK)] * wtRowGain[filterIndex4] / 32768.0f;
 		}
 
 		// clip
