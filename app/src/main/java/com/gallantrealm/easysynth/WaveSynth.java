@@ -1141,6 +1141,10 @@ public class WaveSynth extends AbstractInstrument {
 		fp_smoothFilterAmp2 = (63 * fp_smoothFilterAmp2 + fp_filterAmp2) >> 6;
 		fp_smoothFilterAmp3 = (63 * fp_smoothFilterAmp3 + fp_filterAmp3) >> 6;
 		fp_smoothFilterAmp4 = (63 * fp_smoothFilterAmp4 + fp_filterAmp4) >> 6;
+		int modFilterAmp1 = fp_smoothFilterAmp1;
+		int modFilterAmp2 = fp_smoothFilterAmp2;
+		int modFilterAmp3 = fp_smoothFilterAmp3;
+		int modFilterAmp4 = fp_smoothFilterAmp4;
 		if (vibratoDestination == VIBRATO_DESTINATION_FILTER) {
 			int fp_vibrato1 = K32 - (((-vibratoTable[(vph1 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp1) >> 15);
 			fp_vibrato1 = (fp_vibrato1 < 0) ? -fp_vibrato1 : fp_vibrato1;
@@ -1150,10 +1154,10 @@ public class WaveSynth extends AbstractInstrument {
 			fp_vibrato3 = (fp_vibrato3 < 0) ? -fp_vibrato3 : fp_vibrato3;
 			int fp_vibrato4 = K32 - (((-vibratoTable[(vph4 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp4) >> 15);
 			fp_vibrato4 = (fp_vibrato4 < 0) ? -fp_vibrato4 : fp_vibrato4;
-			fp_smoothFilterAmp1 = ((fp_smoothFilterAmp1 >> 10) * fp_vibrato1) >> 5;
-			fp_smoothFilterAmp2 = ((fp_smoothFilterAmp2 >> 10) * fp_vibrato2) >> 5;
-			fp_smoothFilterAmp3 = ((fp_smoothFilterAmp3 >> 10) * fp_vibrato3) >> 5;
-			fp_smoothFilterAmp4 = ((fp_smoothFilterAmp4 >> 10) * fp_vibrato4) >> 5;
+			modFilterAmp1 = applyFilterVibrato(modFilterAmp1, fp_vibrato1);
+			modFilterAmp2 = applyFilterVibrato(modFilterAmp2, fp_vibrato2);
+			modFilterAmp3 = applyFilterVibrato(modFilterAmp3, fp_vibrato3);
+			modFilterAmp4 = applyFilterVibrato(modFilterAmp4, fp_vibrato4);
 		}
 		if (vibrato2Destination == VIBRATO_DESTINATION_FILTER) {
 			int fp_vibrato1 = K32 - (((-vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp1) >> 15);
@@ -1164,28 +1168,33 @@ public class WaveSynth extends AbstractInstrument {
 			fp_vibrato3 = (fp_vibrato3 < 0) ? -fp_vibrato3 : fp_vibrato3;
 			int fp_vibrato4 = K32 - (((-vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp4) >> 15);
 			fp_vibrato4 = (fp_vibrato4 < 0) ? -fp_vibrato4 : fp_vibrato4;
-			fp_smoothFilterAmp1 = ((fp_smoothFilterAmp1 >> 10) * fp_vibrato1) >> 5;
-			fp_smoothFilterAmp2 = ((fp_smoothFilterAmp2 >> 10) * fp_vibrato2) >> 5;
-			fp_smoothFilterAmp3 = ((fp_smoothFilterAmp3 >> 10) * fp_vibrato3) >> 5;
-			fp_smoothFilterAmp4 = ((fp_smoothFilterAmp4 >> 10) * fp_vibrato4) >> 5;
+			modFilterAmp1 = applyFilterVibrato(modFilterAmp1, fp_vibrato1);
+			modFilterAmp2 = applyFilterVibrato(modFilterAmp2, fp_vibrato2);
+			modFilterAmp3 = applyFilterVibrato(modFilterAmp3, fp_vibrato3);
+			modFilterAmp4 = applyFilterVibrato(modFilterAmp4, fp_vibrato4);
 		}
+
+		int filterIndex1 = clampTableIndex(modFilterAmp1 >> 15);
+		int filterIndex2 = clampTableIndex(modFilterAmp2 >> 15);
+		int filterIndex3 = clampTableIndex(modFilterAmp3 >> 15);
+		int filterIndex4 = clampTableIndex(modFilterAmp4 >> 15);
 
 		float sample1, sample2, sample3, sample4;
 		if (mode == MODE_MONOPHONIC) {
-			sample1 = smoothamp1 * waveTable[fp_smoothFilterAmp1 >> 15][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
+			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
 			sample2 = 0;
 			sample3 = 0;
 			sample4 = 0;
 		} else if (mode == MODE_POLYPHONIC) {
-			sample1 = smoothamp1 * waveTable[fp_smoothFilterAmp1 >> 15][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
-			sample2 = smoothamp2 * waveTable[fp_smoothFilterAmp2 >> 15][(ph2 >> 15) & WAVE_MASK] / 16768.0f;
-			sample3 = smoothamp3 * waveTable[fp_smoothFilterAmp3 >> 15][(ph3 >> 15) & WAVE_MASK] / 16768.0f;
-			sample4 = smoothamp4 * waveTable[fp_smoothFilterAmp4 >> 15][(ph4 >> 15) & WAVE_MASK] / 16768.0f;
+			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 16768.0f;
+			sample2 = smoothamp2 * waveTable[filterIndex2][(ph2 >> 15) & WAVE_MASK] / 16768.0f;
+			sample3 = smoothamp3 * waveTable[filterIndex3][(ph3 >> 15) & WAVE_MASK] / 16768.0f;
+			sample4 = smoothamp4 * waveTable[filterIndex4][(ph4 >> 15) & WAVE_MASK] / 16768.0f;
 		} else { // chorus
-			sample1 = smoothamp1 * waveTable[fp_smoothFilterAmp1 >> 15][(ph1 >> 15) & WAVE_MASK] / 32768.0f;
-			sample2 = smoothamp2 * waveTable[fp_smoothFilterAmp2 >> 15][(ph2 >> 15) & WAVE_MASK] / 32768.0f;
-			sample3 = smoothamp3 * waveTable[fp_smoothFilterAmp3 >> 15][(ph3 >> 15) & WAVE_MASK] / 32768.0f;
-			sample4 = smoothamp4 * waveTable[fp_smoothFilterAmp4 >> 15][(ph4 >> 15) & WAVE_MASK] / 32768.0f;
+			sample1 = smoothamp1 * waveTable[filterIndex1][(ph1 >> 15) & WAVE_MASK] / 32768.0f;
+			sample2 = smoothamp2 * waveTable[filterIndex2][(ph2 >> 15) & WAVE_MASK] / 32768.0f;
+			sample3 = smoothamp3 * waveTable[filterIndex3][(ph3 >> 15) & WAVE_MASK] / 32768.0f;
+			sample4 = smoothamp4 * waveTable[filterIndex4][(ph4 >> 15) & WAVE_MASK] / 32768.0f;
 		}
 
 		// clip
@@ -1598,6 +1607,28 @@ public class WaveSynth extends AbstractInstrument {
 
 	float range(float v, float x, float y) {
 		return v < x ? x : (v > y ? y : v);
+	}
+
+	private static int applyFilterVibrato(int filterAmp, int fpVibrato) {
+		long modulated = ((long) (filterAmp >> 10) * fpVibrato) >> 5;
+		long maxFilterAmp = (long) (TABLE_SIZE - 1) << 15;
+		if (modulated < 0) {
+			return 0;
+		}
+		if (modulated > maxFilterAmp) {
+			return (int) maxFilterAmp;
+		}
+		return (int) modulated;
+	}
+
+	private static int clampTableIndex(int index) {
+		if (index < 0) {
+			return 0;
+		}
+		if (index >= TABLE_SIZE) {
+			return TABLE_SIZE - 1;
+		}
+		return index;
 	}
 
 	float noteToFrequency(int note, int key, float detune, float bend) {
