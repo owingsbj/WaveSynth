@@ -368,37 +368,6 @@ public class WaveSynth extends AbstractInstrument {
 							// float q = 1.0f / WAVE_SIZE * FastMath.PI * 2 * (h + 1);
 							float q = 1.0f / WAVE_SIZE * FastMath.PI * 2 * (h + 1) * FastMath.radToIndex;
 							for (int i = 0; i < WAVE_SIZE; i++) {
-								// newWaveTable[t][i] += (int) (hVol * FastMath.sin(q * i) * K32);
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
-								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
-								i++;
 								nwt[i] += (int) (hVol * FastMath.sin[(int) (q * i) & FastMath.SIN_MASK] * K32);
 							}
 						}
