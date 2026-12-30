@@ -1330,16 +1330,22 @@ public class WaveSynth extends AbstractInstrument {
 		} else if (fp_flangingEchoDelay >= sampleRate) {
 			fp_flangingEchoDelay = sampleRate - 1;
 		}
-		echoIndex++;
-		echoIndex %= sampleRate;
+		if (++echoIndex >= sampleRate) {
+			echoIndex = 0;
+		}
 		echoTable[echoIndex] = sample;
 		int delayIndexLeft = echoIndex - (fp_flangingEchoDelay >> 1);
-		delayIndexLeft = (delayIndexLeft + sampleRate) % sampleRate;
+		if (delayIndexLeft < 0) {
+			delayIndexLeft += sampleRate;
+		}
 		sampleLeft += echoAmount * echoTable[delayIndexLeft];
-		int delayIndexRight = echoIndex - (fp_flangingEchoDelay);
-		delayIndexRight = (delayIndexRight + sampleRate) % sampleRate;
-		sampleRight += echoAmount * echoTable[delayIndexRight];
-		echoTable[echoIndex] += echoFeedback * echoTable[delayIndexRight];
+		int delayIndexRight = echoIndex - fp_flangingEchoDelay;
+		if (delayIndexRight < 0) {
+			delayIndexRight += sampleRate;
+		}
+		float delayedRight = echoTable[delayIndexRight];
+		sampleRight += echoAmount * delayedRight;
+		echoTable[echoIndex] += echoFeedback * delayedRight;
 
 		// Clip in range
 		sampleLeft = sampleLeft <= -K32 ? -K32 + 1 : (sampleLeft > K32 ? K32 : sampleLeft);
