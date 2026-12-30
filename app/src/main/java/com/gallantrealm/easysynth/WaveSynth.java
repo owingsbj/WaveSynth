@@ -1230,6 +1230,11 @@ public class WaveSynth extends AbstractInstrument {
 		// Echo/flange effect
 		flangeIndex += fp_flangeRate;
 		int fp_flangingEchoDelay = fp_echoDelay + ((fp_flangeAmount * flangeWave[(flangeIndex >> 11) & 0xFF]) >> 9);
+		if (fp_flangingEchoDelay < 0) {
+			fp_flangingEchoDelay = 0;
+		} else if (fp_flangingEchoDelay >= sampleRate) {
+			fp_flangingEchoDelay = sampleRate - 1;
+		}
 		echoIndex++;
 		echoIndex %= sampleRate;
 		echoTable[echoIndex] = sample;
@@ -1601,7 +1606,7 @@ public class WaveSynth extends AbstractInstrument {
 				fp_vibrato2Rate = (int) (waveSizeDivSampleRate * vibrato2Rate * K32);
 			}
 
-			fp_echoDelay = (int) (echoDelay * sampleRate);
+			fp_echoDelay = (int) (range(echoDelay, 0.0f, 1.0f) * (sampleRate - 1));
 			fp_flangeRate = (int) (flangeRate * 256);
 			fp_flangeAmount = (int) (flangeAmount * 256);
 
