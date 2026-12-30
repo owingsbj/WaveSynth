@@ -578,6 +578,9 @@ public class WaveSynth extends AbstractInstrument {
 	}
 
 	public void applySound(Sound sound) {
+		if (sound == null) {
+			return;
+		}
 		if (sound.mode == 0) {
 			mode = MODE_MONOPHONIC;
 		} else if (sound.mode == 1) {
@@ -596,7 +599,7 @@ public class WaveSynth extends AbstractInstrument {
 		hold = sound.hold;
 		velocityType = sound.velocityType;
 		expressionType = sound.expressionType;
-		harmonics = sound.harmonics;
+		harmonics = (sound.harmonics != null) ? sound.harmonics.clone() : new float[] { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 		filterType = sound.filterType;
 		filterResonance = sound.filterResonance;
 		filterLow = sound.filterCutoff;
@@ -675,7 +678,11 @@ public class WaveSynth extends AbstractInstrument {
 		echoFeedback = sound.echoFeedback;
 		flangeAmount = sound.flangeAmount;
 		flangeRate = sound.flangeRate;
-		sequence = sound.sequence;
+		int[] newSequence = new int[SEQUENCE_LENGTH];
+		if (sound.sequence != null) {
+			System.arraycopy(sound.sequence, 0, newSequence, 0, Math.min(sound.sequence.length, SEQUENCE_LENGTH));
+		}
+		sequence = newSequence;
 		sequenceRate = sound.sequenceRate;
 		if (!sound.bpmSequenceRate) {
 			sequenceRate *= 6;
