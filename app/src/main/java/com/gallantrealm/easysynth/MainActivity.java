@@ -996,6 +996,9 @@ public class MainActivity extends Activity implements OnTouchListener, OnSeekBar
 	@Override
 	protected void onDestroy() {
 		stopAutoRepeat();
+		if (instrument != null) {
+			instrument.terminate();
+		}
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
 			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
 			backInvokedCallback = null;

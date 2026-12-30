@@ -11,7 +11,11 @@ import com.gallantrealm.mysynth.MySynthMidi;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public class WaveSynth extends AbstractInstrument {
 
@@ -155,7 +159,61 @@ public class WaveSynth extends AbstractInstrument {
 
 	private final Object waveGenLock = new Object();
 	volatile boolean needToGenerateWaves;
+	volatile boolean waveGenTerminated;
 	boolean waveGeneratorRunning;
+	private static final ThreadPoolExecutor WAVE_GEN_EXECUTOR = createWaveGenExecutor();
+
+	private static ThreadPoolExecutor createWaveGenExecutor() {
+		ThreadPoolExecutor executor = new ThreadPoolExecutor(
+				1, 1, 30L, TimeUnit.SECONDS,
+				new LinkedBlockingQueue<>(),
+				r -> {
+					Thread thread = new Thread(r, "WaveSynth-WaveGen");
+					thread.setDaemon(true);
+					thread.setPriority(Thread.MIN_PRIORITY);
+					return thread;
+				});
+		executor.allowCoreThreadTimeOut(true);
+		return executor;
+	}
+
+	private static final class WaveGenTask implements Runnable {
+		private final WeakReference<WaveSynth> synthRef;
+
+		WaveGenTask(WaveSynth synth) {
+			this.synthRef = new WeakReference<>(synth);
+		}
+
+		@Override
+		public void run() {
+			WaveSynth synth = synthRef.get();
+			if (synth == null) {
+				return;
+			}
+			System.out.println("EasySynth.genWaves -- generating");
+			boolean runningCleared = false;
+			try {
+				while (true) {
+					synchronized (synth.waveGenLock) {
+						if (!synth.needToGenerateWaves || synth.waveGenTerminated) {
+							synth.waveGeneratorRunning = false;
+							runningCleared = true;
+							break;
+						}
+						synth.needToGenerateWaves = false;
+					}
+					synth.generateWaveTablePass();
+				}
+			} finally {
+				if (!runningCleared) {
+					synchronized (synth.waveGenLock) {
+						synth.waveGeneratorRunning = false;
+					}
+				}
+			}
+			System.out.println("EasySynth.genWaves -- done");
+		}
+	}
 	private static final int TABLE_SIZE = 256; // number of waves
 	private static final int WAVE_SIZE = 4096; // number of samples in each wave
 	private static final int WAVE_SHIFT = 12; // 1 << 12 == WAVE_SIZE
@@ -177,75 +235,61 @@ public class WaveSynth extends AbstractInstrument {
 	 */
 	public void genWaves() {
 		synchronized (waveGenLock) {
+			if (waveGenTerminated) {
+				return;
+			}
 			needToGenerateWaves = true;
 			if (waveGeneratorRunning) {
 				return;
 			}
 			waveGeneratorRunning = true;
 		}
-		Thread waveGenerationThread = new Thread() {
+		try {
+			WAVE_GEN_EXECUTOR.execute(new WaveGenTask(this));
+		} catch (Throwable t) {
+			synchronized (waveGenLock) {
+				waveGeneratorRunning = false;
+			}
+			throw t;
+		}
+	}
 
-			public void run() {
-				System.out.println("EasySynth.genWaves -- generating");
-				while (true) {
-					synchronized (waveGenLock) {
-						if (!needToGenerateWaves) {
-							waveGeneratorRunning = false;
-							break;
-						}
-						needToGenerateWaves = false;
-					}
+	private void generateWaveTablePass() {
+		// build a more detailed table for the best sound using a reusable double buffer
+		if (waveTableBufferB == null) {
+			waveTableBufferB = new WaveTableData();
+		}
+		if (waveRowScratch == null) {
+			waveRowScratch = new int[WAVE_SIZE];
+		}
+		if (waveRowMaxMags == null) {
+			waveRowMaxMags = new int[TABLE_SIZE];
+		}
+		WaveTableData nextWaveTable = (waveTable == waveTableBufferA) ? waveTableBufferB : waveTableBufferA;
+		int[] rowScratch = waveRowScratch;
+		int[] rowMaxMags = waveRowMaxMags;
+		short[] samples = nextWaveTable.samples;
+		int globalMaxMag = 0;
+		for (int t = 0; t < TABLE_SIZE && !needToGenerateWaves && !waveGenTerminated; t++) {
+			Arrays.fill(rowScratch, 0);
+			genWave(t, rowScratch);
+			int rowMaxMag = storeRow(t, rowScratch, samples);
+			rowMaxMags[t] = rowMaxMag;
+			if (rowMaxMag > globalMaxMag) {
+				globalMaxMag = rowMaxMag;
+			}
+		} // for t in TABLE_SIZE
+		if (!needToGenerateWaves && !waveGenTerminated) {
+			float invGlobalMaxMag = globalMaxMag > 0 ? 1.0f / globalMaxMag : 0.0f;
+			float[] rowGain = nextWaveTable.rowGain;
+			for (int t = 0; t < TABLE_SIZE; t++) {
+				rowGain[t] = rowMaxMags[t] * invGlobalMaxMag;
+			}
+			waveTable = nextWaveTable;
+		}
+	}
 
-						// do a quick pass to build a rough table
-//						int[][] newWaveTable = waveTable; // new int[TABLE_SIZE][WAVE_SIZE];
-//						for (int t = 0; t < TABLE_SIZE; t += 16) {
-//							genWave(t, newWaveTable);
-//							for (int u = t + 1; u < t + 16; u++) {
-//								for (int i = 0; i < WAVE_SIZE; i++) {
-//									newWaveTable[u][i] = newWaveTable[t][i];
-//								}
-//							}
-//						}
-//						normalize(newWaveTable);
-//						waveTable = newWaveTable;
-
-						// build a more detailed table for the best sound using a reusable double buffer
-						if (waveTableBufferB == null) {
-							waveTableBufferB = new WaveTableData();
-						}
-						if (waveRowScratch == null) {
-							waveRowScratch = new int[WAVE_SIZE];
-						}
-						if (waveRowMaxMags == null) {
-							waveRowMaxMags = new int[TABLE_SIZE];
-						}
-						WaveTableData nextWaveTable = (waveTable == waveTableBufferA) ? waveTableBufferB : waveTableBufferA;
-						int[] rowScratch = waveRowScratch;
-						int[] rowMaxMags = waveRowMaxMags;
-						short[] samples = nextWaveTable.samples;
-						int globalMaxMag = 0;
-						for (int t = 0; t < TABLE_SIZE && !needToGenerateWaves; t++) {
-							Arrays.fill(rowScratch, 0);
-							genWave(t, rowScratch);
-							int rowMaxMag = storeRow(t, rowScratch, samples);
-							rowMaxMags[t] = rowMaxMag;
-							if (rowMaxMag > globalMaxMag) {
-								globalMaxMag = rowMaxMag;
-							}
-						} // for t in TABLE_SIZE
-						if (!needToGenerateWaves) {
-							float invGlobalMaxMag = globalMaxMag > 0 ? 1.0f / globalMaxMag : 0.0f;
-							float[] rowGain = nextWaveTable.rowGain;
-							for (int t = 0; t < TABLE_SIZE; t++) {
-								rowGain[t] = rowMaxMags[t] * invGlobalMaxMag;
-							}
-							waveTable = nextWaveTable;
-						}
-					}
-					System.out.println("EasySynth.genWaves -- done");
-				}
-
-				public void genWave(int t, int[] nwt) {
+	private void genWave(int t, int[] nwt) {
 					for (int h = 0; h < harmonics.length; h++) {
 						if (harmonics[h] != 0) {
 							float hVol = 1;
@@ -378,17 +422,6 @@ public class WaveSynth extends AbstractInstrument {
 					}
 					return rowMaxMag;
 				}
-
-		};
-		try {
-			waveGenerationThread.start();
-		} catch (Throwable t) {
-			synchronized (waveGenLock) {
-				waveGeneratorRunning = false;
-			}
-			throw t;
-		}
-	}
 
 	private static final int VIBRATO_WAVE_SIZE = WAVE_SIZE;
 	private int[] vibratoTable = new int[VIBRATO_WAVE_SIZE];
@@ -724,12 +757,17 @@ public class WaveSynth extends AbstractInstrument {
 
 	@Override
 	public void initialize(int sampleRate) {
-
+		synchronized (waveGenLock) {
+			waveGenTerminated = false;
+		}
 	}
 
 	@Override
 	public void terminate() {
-
+		synchronized (waveGenLock) {
+			waveGenTerminated = true;
+			needToGenerateWaves = false;
+		}
 	}
 
 	@Override
