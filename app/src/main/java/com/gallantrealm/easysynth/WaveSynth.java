@@ -424,61 +424,83 @@ public class WaveSynth extends AbstractInstrument {
 				}
 
 	private static final int VIBRATO_WAVE_SIZE = WAVE_SIZE;
-	private int[] vibratoTable = new int[VIBRATO_WAVE_SIZE];
-	private int[] vibrato2Table = new int[VIBRATO_WAVE_SIZE];
+	private transient volatile int[] vibratoTable = new int[VIBRATO_WAVE_SIZE];
+	private transient volatile int[] vibrato2Table = new int[VIBRATO_WAVE_SIZE];
+	private transient int[] vibratoBackBuffer;
+	private transient int vibratoTableType = -1;
+	private transient int vibrato2TableType = -1;
 
 	/**
 	 * Update vibrato waves based on settings.
 	 */
-	public void genVibratoWaves() {
+	public synchronized void genVibratoWaves() {
 		System.out.println("EasySynth.genVibratoWaves");
-		vibratoTable = genVibratoWave(vibratoType);
-		vibrato2Table = genVibratoWave(vibrato2Type);
-//		nativeGenVibratoWave(vibratoTable, vibrato2Table);
+		int type1 = vibratoType;
+		if (type1 != vibratoTableType || type1 == VIBRATO_TYPE_NOISE) {
+			if (vibratoBackBuffer == null) {
+				vibratoBackBuffer = new int[VIBRATO_WAVE_SIZE];
+			}
+			int[] nextTable = vibratoBackBuffer;
+			genVibratoWave(type1, nextTable);
+			vibratoBackBuffer = vibratoTable;
+			vibratoTable = nextTable;
+			vibratoTableType = type1;
+		}
+		int type2 = vibrato2Type;
+		if (type2 != vibrato2TableType || type2 == VIBRATO_TYPE_NOISE) {
+			if (vibratoBackBuffer == null) {
+				vibratoBackBuffer = new int[VIBRATO_WAVE_SIZE];
+			}
+			int[] nextTable = vibratoBackBuffer;
+			genVibratoWave(type2, nextTable);
+			vibratoBackBuffer = vibrato2Table;
+			vibrato2Table = nextTable;
+			vibrato2TableType = type2;
+		}
 	}
 
-	private int[] genVibratoWave(int vibratoType) {
-		int[] newVibratoTable = new int[VIBRATO_WAVE_SIZE];
+	private void genVibratoWave(int vibratoType, int[] target) {
 		for (int i = 0; i < VIBRATO_WAVE_SIZE; i++) {
 			if (vibratoType == VIBRATO_TYPE_WAVE) {
-				newVibratoTable[i] = (int) (FastMath.sin((float) i / VIBRATO_WAVE_SIZE * FastMath.PI * 2) * K32);
+				target[i] = (int) (FastMath.sin((float) i / VIBRATO_WAVE_SIZE * FastMath.PI * 2) * K32);
 			} else if (vibratoType == VIBRATO_TYPE_RAMP_UP) {
-				newVibratoTable[i] = (int) ((2.0f * i / VIBRATO_WAVE_SIZE - 1.0f) * K32);
+				target[i] = (int) ((2.0f * i / VIBRATO_WAVE_SIZE - 1.0f) * K32);
 			} else if (vibratoType == VIBRATO_TYPE_RAMP_DOWN) {
-				newVibratoTable[i] = (int) ((1.0f - 2.0f * i / VIBRATO_WAVE_SIZE) * K32);
+				target[i] = (int) ((1.0f - 2.0f * i / VIBRATO_WAVE_SIZE) * K32);
 			} else if (vibratoType == VIBRATO_TYPE_TWO_TONE) {
 				if (i < VIBRATO_WAVE_SIZE / 2) {
-					newVibratoTable[i] = (1 * K32);
+					target[i] = (1 * K32);
 				} else {
-					newVibratoTable[i] = (-1 * K32);
+					target[i] = (-1 * K32);
 				}
 			} else if (vibratoType == VIBRATO_TYPE_NOISE) {
-				newVibratoTable[i] = (int) (FastMath.random(-1, 1) * K32);
+				target[i] = (int) (FastMath.random(-1, 1) * K32);
 			} else if (vibratoType == VIBRATO_TYPE_PULSE4) {
 				if (i < VIBRATO_WAVE_SIZE / 4) {
 					if (i < VIBRATO_WAVE_SIZE / 8) {
-						newVibratoTable[i] = (1 * K32);
+						target[i] = (1 * K32);
 					} else {
-
+						target[i] = 0;
 					}
 				} else {
-					newVibratoTable[i] = (-1 * K32);
+					target[i] = (-1 * K32);
 				}
 			} else if (vibratoType == VIBRATO_TYPE_PULSE8) {
 				if (i < VIBRATO_WAVE_SIZE / 8) {
-					newVibratoTable[i] = (1 * K32);
+					target[i] = (1 * K32);
 				} else {
-					newVibratoTable[i] = (-1 * K32);
+					target[i] = (-1 * K32);
 				}
 			} else if (vibratoType == VIBRATO_TYPE_PULSE16) {
 				if (i < VIBRATO_WAVE_SIZE / 16) {
-					newVibratoTable[i] = (1 * K32);
+					target[i] = (1 * K32);
 				} else {
-					newVibratoTable[i] = (-1 * K32);
+					target[i] = (-1 * K32);
 				}
+			} else {
+				target[i] = 0;
 			}
 		}
-		return newVibratoTable;
 	}
 
 
@@ -570,7 +592,7 @@ public class WaveSynth extends AbstractInstrument {
 		sound.portamentoAmount = portamentoAmount;
 		sound.velocityType = velocityType;
 		sound.expressionType = expressionType;
-		sound.harmonics = harmonics;
+		sound.harmonics = (harmonics != null) ? harmonics.clone() : null;
 		sound.filterType = filterType;
 		sound.filterResonance = filterResonance;
 		sound.filterCutoff = filterLow;
@@ -607,7 +629,7 @@ public class WaveSynth extends AbstractInstrument {
 		sound.echoFeedback = echoFeedback;
 		sound.flangeAmount = flangeAmount;
 		sound.flangeRate = flangeRate;
-		sound.sequence = sequence;
+		sound.sequence = (sequence != null) ? sequence.clone() : null;
 		sound.sequenceRate = sequenceRate;
 		sound.bpmSequenceRate = true;
 		sound.sequenceLoop = sequenceLoop;
@@ -1101,11 +1123,13 @@ public class WaveSynth extends AbstractInstrument {
 			vph3 += fp_vibratoRate;
 			vph4 += fp_vibratoRate;
 		}
+		int[] vt = vibratoTable;
+		int[] vt2 = vibrato2Table;
 		if (vibrato2Destination == VIBRATO_DESTINATION_MOD_PITCH) {
-			int fp_vibrato1 = (vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
-			int fp_vibrato2 = (vibrato2Table[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
-			int fp_vibrato3 = (vibrato2Table[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
-			int fp_vibrato4 = (vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
+			int fp_vibrato1 = (vt2[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
+			int fp_vibrato2 = (vt2[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
+			int fp_vibrato3 = (vt2[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
+			int fp_vibrato4 = (vt2[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
 			if (vibrato2Sync) {
 //								vph1 += ((fp_vibrato1 * (note1 + 12 * octave + key)) << 5);
 //								vph2 += ((fp_vibrato2 * (note2 + 12 * octave + key)) << 5);
@@ -1123,10 +1147,10 @@ public class WaveSynth extends AbstractInstrument {
 			}
 		}
 		if (vibrato2Destination == VIBRATO_DESTINATION_MOD_AMP) {
-			int fp_vibrato1 = (vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
-			int fp_vibrato2 = (vibrato2Table[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
-			int fp_vibrato3 = (vibrato2Table[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
-			int fp_vibrato4 = (vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
+			int fp_vibrato1 = (vt2[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
+			int fp_vibrato2 = (vt2[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
+			int fp_vibrato3 = (vt2[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
+			int fp_vibrato4 = (vt2[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
 			fp_modVibratoAmp1 = (fp_vibratoAmp1 * fp_vibrato1) >> 15;
 			fp_modVibratoAmp2 = (fp_vibratoAmp2 * fp_vibrato2) >> 15;
 			fp_modVibratoAmp3 = (fp_vibratoAmp3 * fp_vibrato3) >> 15;
@@ -1144,10 +1168,10 @@ public class WaveSynth extends AbstractInstrument {
 		ph3 += fp_freq3;
 		ph4 += fp_freq4;
 		if (vibratoDestination == VIBRATO_DESTINATION_PITCH) {
-			int fp_vibrato1 = (vibratoTable[(vph1 >> 15) & WAVE_MASK] * fp_modVibratoAmp1) >> 15;
-			int fp_vibrato2 = (vibratoTable[(vph2 >> 15) & WAVE_MASK] * fp_modVibratoAmp2) >> 15;
-			int fp_vibrato3 = (vibratoTable[(vph3 >> 15) & WAVE_MASK] * fp_modVibratoAmp3) >> 15;
-			int fp_vibrato4 = (vibratoTable[(vph4 >> 15) & WAVE_MASK] * fp_modVibratoAmp4) >> 15;
+			int fp_vibrato1 = (vt[(vph1 >> 15) & WAVE_MASK] * fp_modVibratoAmp1) >> 15;
+			int fp_vibrato2 = (vt[(vph2 >> 15) & WAVE_MASK] * fp_modVibratoAmp2) >> 15;
+			int fp_vibrato3 = (vt[(vph3 >> 15) & WAVE_MASK] * fp_modVibratoAmp3) >> 15;
+			int fp_vibrato4 = (vt[(vph4 >> 15) & WAVE_MASK] * fp_modVibratoAmp4) >> 15;
 			if (vibratoSync) {
 				ph1 += ((fp_vibrato1 * (note1 + 12 * octave + key)) << 2);
 				ph2 += ((fp_vibrato2 * (note2 + 12 * octave + key)) << 2);
@@ -1161,10 +1185,10 @@ public class WaveSynth extends AbstractInstrument {
 			}
 		}
 		if (vibrato2Destination == VIBRATO_DESTINATION_PITCH) {
-			int fp_vibrato1 = (vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
-			int fp_vibrato2 = (vibrato2Table[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
-			int fp_vibrato3 = (vibrato2Table[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
-			int fp_vibrato4 = (vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
+			int fp_vibrato1 = (vt2[(v2ph1 >> 15) & WAVE_MASK] * fp_vibrato2Amp1) >> 15;
+			int fp_vibrato2 = (vt2[(v2ph2 >> 15) & WAVE_MASK] * fp_vibrato2Amp2) >> 15;
+			int fp_vibrato3 = (vt2[(v2ph3 >> 15) & WAVE_MASK] * fp_vibrato2Amp3) >> 15;
+			int fp_vibrato4 = (vt2[(v2ph4 >> 15) & WAVE_MASK] * fp_vibrato2Amp4) >> 15;
 			if (vibratoSync) {
 				ph1 += ((fp_vibrato1 * (note1 + 12 * octave + key)) << 2);
 				ph2 += ((fp_vibrato2 * (note2 + 12 * octave + key)) << 2);
@@ -1184,20 +1208,20 @@ public class WaveSynth extends AbstractInstrument {
 		smoothamp3 = (63 * smoothamp3 + amp3) / 64;
 		smoothamp4 = (63 * smoothamp4 + amp4) /64;
 		if (vibratoDestination == VIBRATO_DESTINATION_AMP) {
-			int fp_vibrato1 = K32 - (((-vibratoTable[(vph1 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp1) >> 16);
-			int fp_vibrato2 = K32 - (((-vibratoTable[(vph2 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp2) >> 16);
-			int fp_vibrato3 = K32 - (((-vibratoTable[(vph3 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp3) >> 16);
-			int fp_vibrato4 = K32 - (((-vibratoTable[(vph4 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp4) >> 16);
+			int fp_vibrato1 = K32 - (((-vt[(vph1 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp1) >> 16);
+			int fp_vibrato2 = K32 - (((-vt[(vph2 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp2) >> 16);
+			int fp_vibrato3 = K32 - (((-vt[(vph3 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp3) >> 16);
+			int fp_vibrato4 = K32 - (((-vt[(vph4 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp4) >> 16);
 			smoothamp1 *= fp_vibrato1 / 32768.0f;
 			smoothamp2 *= fp_vibrato2 / 32768.0f;
 			smoothamp3 *= fp_vibrato3 / 32768.0f;
 			smoothamp4 *= fp_vibrato4 / 32768.0f;
 		}
 		if (vibrato2Destination == VIBRATO_DESTINATION_AMP) {
-			int fp_vibrato1 = K32 - (((-vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp1) >> 16);
-			int fp_vibrato2 = K32 - (((-vibrato2Table[(v2ph2 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp2) >> 16);
-			int fp_vibrato3 = K32 - (((-vibrato2Table[(v2ph3 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp3) >> 16);
-			int fp_vibrato4 = K32 - (((-vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp4) >> 16);
+			int fp_vibrato1 = K32 - (((-vt2[(v2ph1 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp1) >> 16);
+			int fp_vibrato2 = K32 - (((-vt2[(v2ph2 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp2) >> 16);
+			int fp_vibrato3 = K32 - (((-vt2[(v2ph3 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp3) >> 16);
+			int fp_vibrato4 = K32 - (((-vt2[(v2ph4 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp4) >> 16);
 			smoothamp1 *= fp_vibrato1 / 32768.0f;
 			smoothamp2 *= fp_vibrato2 / 32768.0f;
 			smoothamp3 *= fp_vibrato3 / 32768.0f;
@@ -1214,13 +1238,13 @@ public class WaveSynth extends AbstractInstrument {
 		int modFilterAmp3 = fp_smoothFilterAmp3;
 		int modFilterAmp4 = fp_smoothFilterAmp4;
 		if (vibratoDestination == VIBRATO_DESTINATION_FILTER) {
-			int fp_vibrato1 = K32 - (((-vibratoTable[(vph1 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp1) >> 15);
+			int fp_vibrato1 = K32 - (((-vt[(vph1 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp1) >> 15);
 			fp_vibrato1 = (fp_vibrato1 < 0) ? -fp_vibrato1 : fp_vibrato1;
-			int fp_vibrato2 = K32 - (((-vibratoTable[(vph2 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp2) >> 15);
+			int fp_vibrato2 = K32 - (((-vt[(vph2 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp2) >> 15);
 			fp_vibrato2 = (fp_vibrato2 < 0) ? -fp_vibrato2 : fp_vibrato2;
-			int fp_vibrato3 = K32 - (((-vibratoTable[(vph3 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp3) >> 15);
+			int fp_vibrato3 = K32 - (((-vt[(vph3 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp3) >> 15);
 			fp_vibrato3 = (fp_vibrato3 < 0) ? -fp_vibrato3 : fp_vibrato3;
-			int fp_vibrato4 = K32 - (((-vibratoTable[(vph4 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp4) >> 15);
+			int fp_vibrato4 = K32 - (((-vt[(vph4 >> 15) & WAVE_MASK] + K32) * fp_modVibratoAmp4) >> 15);
 			fp_vibrato4 = (fp_vibrato4 < 0) ? -fp_vibrato4 : fp_vibrato4;
 			modFilterAmp1 = applyFilterVibrato(modFilterAmp1, fp_vibrato1);
 			modFilterAmp2 = applyFilterVibrato(modFilterAmp2, fp_vibrato2);
@@ -1228,13 +1252,13 @@ public class WaveSynth extends AbstractInstrument {
 			modFilterAmp4 = applyFilterVibrato(modFilterAmp4, fp_vibrato4);
 		}
 		if (vibrato2Destination == VIBRATO_DESTINATION_FILTER) {
-			int fp_vibrato1 = K32 - (((-vibrato2Table[(v2ph1 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp1) >> 15);
+			int fp_vibrato1 = K32 - (((-vt2[(v2ph1 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp1) >> 15);
 			fp_vibrato1 = (fp_vibrato1 < 0) ? -fp_vibrato1 : fp_vibrato1;
-			int fp_vibrato2 = K32 - (((-vibrato2Table[(v2ph2 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp2) >> 15);
+			int fp_vibrato2 = K32 - (((-vt2[(v2ph2 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp2) >> 15);
 			fp_vibrato2 = (fp_vibrato2 < 0) ? -fp_vibrato2 : fp_vibrato2;
-			int fp_vibrato3 = K32 - (((-vibrato2Table[(v2ph3 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp3) >> 15);
+			int fp_vibrato3 = K32 - (((-vt2[(v2ph3 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp3) >> 15);
 			fp_vibrato3 = (fp_vibrato3 < 0) ? -fp_vibrato3 : fp_vibrato3;
-			int fp_vibrato4 = K32 - (((-vibrato2Table[(v2ph4 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp4) >> 15);
+			int fp_vibrato4 = K32 - (((-vt2[(v2ph4 >> 15) & WAVE_MASK] + K32) * fp_vibrato2Amp4) >> 15);
 			fp_vibrato4 = (fp_vibrato4 < 0) ? -fp_vibrato4 : fp_vibrato4;
 			modFilterAmp1 = applyFilterVibrato(modFilterAmp1, fp_vibrato1);
 			modFilterAmp2 = applyFilterVibrato(modFilterAmp2, fp_vibrato2);
