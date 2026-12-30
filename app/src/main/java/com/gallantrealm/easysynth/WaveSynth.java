@@ -152,25 +152,37 @@ public class WaveSynth extends AbstractInstrument {
 
 	}
 
-	boolean needToGenerateWaves;
+	private final Object waveGenLock = new Object();
+	volatile boolean needToGenerateWaves;
 	boolean waveGeneratorRunning;
 	private static final int TABLE_SIZE = 256; // number of waves
 	private static final int WAVE_SIZE = 4096; // number of samples in each wave
 	private static final int WAVE_MASK = 0xfff; // one less than wave size
-	private int[][] waveTable = new int[TABLE_SIZE][WAVE_SIZE];
+	private volatile int[][] waveTable = new int[TABLE_SIZE][WAVE_SIZE];
 
 	/**
 	 * Update waves based on harmonic selection and filtering
 	 */
 	public void genWaves() {
-		needToGenerateWaves = true;
-		if (!waveGeneratorRunning) {
-			Thread waveGenerationThread = new Thread() {
+		synchronized (waveGenLock) {
+			needToGenerateWaves = true;
+			if (waveGeneratorRunning) {
+				return;
+			}
+			waveGeneratorRunning = true;
+		}
+		Thread waveGenerationThread = new Thread() {
 
-				public void run() {
-					System.out.println("EasySynth.genWaves -- generating");
-					while (needToGenerateWaves) {
+			public void run() {
+				System.out.println("EasySynth.genWaves -- generating");
+				while (true) {
+					synchronized (waveGenLock) {
+						if (!needToGenerateWaves) {
+							waveGeneratorRunning = false;
+							break;
+						}
 						needToGenerateWaves = false;
+					}
 
 						// do a quick pass to build a rough table
 //						int[][] newWaveTable = waveTable; // new int[TABLE_SIZE][WAVE_SIZE];
@@ -196,7 +208,6 @@ public class WaveSynth extends AbstractInstrument {
 						}
 					}
 					System.out.println("EasySynth.genWaves -- done");
-					waveGeneratorRunning = false;
 				}
 
 				public void genWave(int t, int[][] newWaveTable) {
@@ -364,9 +375,14 @@ public class WaveSynth extends AbstractInstrument {
 					}
 				}
 
-			};
+		};
+		try {
 			waveGenerationThread.start();
-			waveGeneratorRunning = true;
+		} catch (Throwable t) {
+			synchronized (waveGenLock) {
+				waveGeneratorRunning = false;
+			}
+			throw t;
 		}
 	}
 
