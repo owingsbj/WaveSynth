@@ -1196,7 +1196,7 @@ public class WaveSynth extends AbstractInstrument {
 				sample3 *= 2.0f;
 				sample4 *= 2.0f;
 			}
-			sample1 = range(sample2, -1.0f, 1.0f);
+			sample1 = range(sample1, -1.0f, 1.0f);
 			sample2 = range(sample2, -1.0f, 1.0f);
 			sample3 = range(sample3, -1.0f, 1.0f);
 			sample4 = range(sample4, -1.0f, 1.0f);
