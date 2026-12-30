@@ -141,6 +141,9 @@ public class WaveSynth extends AbstractInstrument {
 		envelopeSampleRate = Math.max(1, sampleRate / ENVELOPE_RATE);
 		waveSizeDivSampleRate = (float) WAVE_SIZE / (float) sampleRate;
 		echoTable = new float[sampleRate]; // 1 sec of echo
+		for (int i = 0; i < flangeWave.length; i++) {
+			flangeWave[i] = (int) (FastMath.sin(2.0f * FastMath.PI * i / flangeWave.length) * 256);
+		}
 
 		System.out.println("EasySynth: sampleRate=" + sampleRate);
 	}
