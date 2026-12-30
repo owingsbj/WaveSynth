@@ -125,16 +125,19 @@ public class WaveSynth extends AbstractInstrument {
 	protected int velocityType = VELOCITY_NONE;
 
 
-	private int sampleRate;
-	private int envelopeSampleRate;
-	private float waveSizeDivSampleRate;
+	private static final int DEFAULT_SAMPLE_RATE = 44100;
+	private final int sampleRate;
+	private final int envelopeSampleRate;
+	private final float waveSizeDivSampleRate;
 
 	public WaveSynth(Context context) {
-		sampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC); // usually 44100
-		envelopeSampleRate = sampleRate / ENVELOPE_RATE;
-		waveSizeDivSampleRate = (float) WAVE_SIZE / (float)sampleRate;
+		int nativeSampleRate = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC); // usually 44100
+		sampleRate = nativeSampleRate > 0 ? nativeSampleRate : DEFAULT_SAMPLE_RATE;
+		envelopeSampleRate = Math.max(1, sampleRate / ENVELOPE_RATE);
+		waveSizeDivSampleRate = (float) WAVE_SIZE / (float) sampleRate;
+		echoTable = new float[sampleRate]; // 1 sec of echo
 
-		System.out.println("EasySynth: sampleRate="+sampleRate);
+		System.out.println("EasySynth: sampleRate=" + sampleRate);
 	}
 
 	/**
@@ -848,7 +851,7 @@ public class WaveSynth extends AbstractInstrument {
 	private float sequenceIndex;
 	private boolean sequencerRunning;
 
-	private float[] echoTable = new float[MAX_SAMPLE_RATE]; // 1 sec of echo
+	private final float[] echoTable; // 1 sec of echo
 
 	private boolean keyDown1;
 	private boolean releaseKey1;
